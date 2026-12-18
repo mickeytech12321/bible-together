@@ -1,21 +1,7 @@
-# Implementation status
+# Implementation status — development preview
 
-## Implemented
-- Responsive React + Vite + TypeScript application shell and route navigation.
-- Arabic/English UI copy, persisted language toggle and RTL/LTR layout.
-- Dashboard, groups, journeys, Bible reader, reflections, notifications, settings and email auth screens.
-- Supabase client uses only URL and publishable key.
-- PWA manifest and service worker configuration.
-- Profile foundation migration with RLS, applied and verified on isolated development project.
-- Bible content unavailable state; no fabricated scripture.
+Implemented: bilingual responsive shell, dark/light/system theme, auth screens and onboarding; protected group, journey, reflection and notification pages; group management, limited invitations, member roles; Coptic Orthodox book/reference catalog; edition-aware reader, chapter navigation, selection and explicit unavailable-text state; suggested/custom journeys, participants, independent progress, rest dates, milestones and activities; privacy-aware social features; account-bound offline completion queue, cached book/chapter/plan data and PWA service worker; Supabase RLS on all 26 public tables and restricted mutation RPCs.
 
-## Pending / not verified
-- Group and journey CRUD, invites, participants, progress, social content and notifications.
-- Coptic Orthodox canon metadata and licensed translation import pipeline.
-- IndexedDB offline queue and conflict-safe synchronization.
-- Realtime authorization, push, storage policies and edge functions.
-- Full tests and production build. Dependency installation was blocked by npm registry DNS; run npm ci, npm run typecheck, npm test and npm run build when network access is restored.
-- Profile provisioning trigger and password recovery UI.
+Verified in isolated database: 76 catalog entries, 1,337 chapter/reference slots, 0 imported verses; 26 RLS-enabled public tables; security advisor returned no lints. Transactional RLS fixture script exercises group isolation, invite limits/replays, role escalation, participant and book checks, operation replay/account binding and private reflections. No fabricated scripture.
 
-## Development Supabase
-Project ref: tcqhxcivhomxqgpzjsxy; region eu-central-1; URL https://tcqhxcivhomxqgpzjsxy.supabase.co. Use .env.example. Never expose a service-role key in the browser.
+Remaining / launch blockers: publisher-verified Arabic and English verse datasets and verse alignment, actual email confirmation/recovery delivery and redirect checks, real two-account authenticated browser E2E, device install/offline/reconnect validation and accessibility audit. Optional Web Push, Storage avatar uploads and Edge Functions are not enabled; group avatar metadata and Web Push subscription schema are present. No claim of full production readiness. Preview only, no production promotion.
