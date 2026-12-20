@@ -1,0 +1,129 @@
+package app.bibletogether.mobile;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.webkit.CookieManager;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+public final class MainActivity extends Activity {
+    public static final String ORIGIN = "https://bible-together-by-m1ckey.vercel.app";
+    static final String OPEN_BIBLE = "app.bibletogether.mobile.OPEN_BIBLE";
+    private WebView web;
+    private LinearLayout errorView;
+    private String failedUrl = ORIGIN;
+    private boolean failed;
+
+    static boolean trusted(Uri uri) {
+        return uri != null && "https".equalsIgnoreCase(uri.getScheme())
+            && "bible-together-by-m1ckey.vercel.app".equalsIgnoreCase(uri.getHost())
+            && (uri.getPort() == -1 || uri.getPort() == 443) && uri.getUserInfo() == null;
+    }
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        ReminderNotifications.createChannel(this);
+        LinearLayout root = Ui.column(this); root.setBackgroundColor(Ui.color(this, R.color.background));
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(Ui.dp(this, 16), Ui.dp(this, 2), Ui.dp(this, 10), Ui.dp(this, 2));
+        bar.setBackgroundColor(Ui.color(this, R.color.background));
+        TextView brand = Ui.text(this, getString(R.string.app_name), 18, true, R.color.foreground);
+        bar.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
+        Button bell = Ui.button(this, R.string.reminder, false);
+        bell.setContentDescription(getString(R.string.reading_reminder));
+        bar.addView(bell, new LinearLayout.LayoutParams(-2, Ui.dp(this, 46)));
+        bell.setOnClickListener(v -> startActivity(new Intent(this, ReminderActivity.class)));
+        root.addView(bar, new LinearLayout.LayoutParams(-1, Ui.dp(this, 54)));
+        FrameLayout content = new FrameLayout(this);
+        root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
+        web = new WebView(this);
+        web.setBackgroundColor(Ui.color(this, R.color.background));
+        WebSettings settings = web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setSafeBrowsingEnabled(true);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setSupportMultipleWindows(false);
+        settings.setMediaPlaybackRequiresUserGesture(true);
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
+        WebView.setWebContentsDebuggingEnabled(false);
+        // No native JavaScript interface: the network page has no alarm/notification privileges.
+        web.setWebChromeClient(new WebChromeClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest request) {
+                Uri u = request.getUrl();
+                if (!request.isForMainFrame()) return false;
+                if (trusted(u)) return false;
+                if ("https".equalsIgnoreCase(u.getScheme()) || "http".equalsIgnoreCase(u.getScheme())
+                    || "mailto".equalsIgnoreCase(u.getScheme())) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); }
+                    catch (ActivityNotFoundException ex) { Toast.makeText(MainActivity.this, R.string.external_unavailable, Toast.LENGTH_SHORT).show(); }
+                }
+                return true; // Block file:, intent:, javascript: and unknown schemes.
+            }
+            @Override public void onPageStarted(WebView w, String url, android.graphics.Bitmap icon) {
+                failed = false; errorView.setVisibility(View.GONE);
+            }
+            @Override public void onPageFinished(WebView w, String url) {
+                if (!failed) errorView.setVisibility(View.GONE);
+            }
+            @Override public void onReceivedError(WebView w, WebResourceRequest req, WebResourceError error) {
+                if (req.isForMainFrame()) showError(req.getUrl());
+            }
+            @Override public void onReceivedHttpError(WebView w, WebResourceRequest req, WebResourceResponse r) {
+                if (req.isForMainFrame() && r.getStatusCode() >= 500) showError(req.getUrl());
+            }
+        });
+        content.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        errorView = Ui.column(this);
+        errorView.setGravity(Gravity.CENTER); errorView.setPadding(Ui.dp(this, 28), 0, Ui.dp(this, 28), 0);
+        errorView.setBackgroundColor(Ui.color(this, R.color.background));
+        TextView message = Ui.text(this, getString(R.string.loading_error), 16, false, R.color.foreground);
+        message.setGravity(Gravity.CENTER); errorView.addView(message);
+        Ui.space(errorView, this, 16);
+        Button retry = Ui.button(this, R.string.retry, true);
+        retry.setOnClickListener(v -> web.loadUrl(failedUrl));
+        errorView.addView(retry);
+        errorView.setVisibility(View.GONE);
+        content.addView(errorView, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(root); Ui.setEdgeInsets(this, root);
+        if (state == null || web.restoreState(state) == null) load(getIntent());
+    }
+    private void showError(Uri uri) {
+        failed = true; failedUrl = trusted(uri) ? uri.toString() : ORIGIN; errorView.setVisibility(View.VISIBLE);
+    }
+    private void load(Intent intent) {
+        web.loadUrl(ORIGIN + (intent != null && OPEN_BIBLE.equals(intent.getAction()) ? "/bible" : "/"));
+    }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent); setIntent(intent);
+        if (OPEN_BIBLE.equals(intent.getAction())) load(intent);
+    }
+    @Override protected void onResume() { super.onResume(); ReminderScheduler.restore(this); web.onResume(); }
+    @Override protected void onPause() { CookieManager.getInstance().flush(); web.onPause(); super.onPause(); }
+    @Override protected void onSaveInstanceState(Bundle state) { web.saveState(state); super.onSaveInstanceState(state); }
+    @Override public void onBackPressed() {
+        if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+    }
+    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+}
