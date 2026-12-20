@@ -51,7 +51,7 @@ do $$ declare t text; begin
  end loop;
 end $$;
 grant insert(user_id,chapter_id,verse_label,verse_order),delete on public.verse_bookmarks to authenticated;
-grant insert(user_id,chapter_id,verse_label,verse_order,color),update(color),delete on public.verse_highlights to authenticated;
+grant insert(user_id,chapter_id,verse_label,verse_order,color),update(color,verse_order),delete on public.verse_highlights to authenticated;
 grant insert(user_id,chapter_id,verse_label,verse_order,body),update(body),delete on public.verse_notes to authenticated;
 drop trigger if exists touch_updated on public.verse_highlights;
 create trigger touch_updated before update on public.verse_highlights for each row execute function private.touch_updated();
