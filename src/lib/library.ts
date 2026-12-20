@@ -136,3 +136,74 @@ export async function flushLibrary(userId:string):Promise<number>{
  }finally{flushing=false}
  return done;
 }
+
+/* Arabic-aware normalization, mirroring public.normalize_arabic in the
+   database: strip diacritics/tatweel, unify alef forms, ta marbuta, and
+   alef maksura / hamza carriers, lowercase Latin text. */
+export function normalizeArabic(text:string):string{
+ return text
+  .replace(/[أإآٱ]/g,'ا')
+  .replace(/ة/g,'ه')
+  .replace(/ى/g,'ي')
+  .replace(/ؤ/g,'و')
+  .replace(/ئ/g,'ي')
+  .replace(/[\u064B-\u0652\u0640]/g,'')
+  .replace(/\s+/g,' ')
+  .toLowerCase()
+  .trim();
+}
+
+export type VerseSearchRow={id:string;chapter_id:string;verse_label:string;verse_order:number;body:string;translation_id:string};
+export async function searchVerses(query:string,translationId:string,book:string):Promise<VerseSearchRow[]>{
+ const{data,error}=await client().rpc('search_verses',{p_query:query,p_translation:translationId,p_book:book||null,p_limit:50});
+ if(error)throw new Error(error.message);
+ return (data||[]) as VerseSearchRow[];
+}
+
+/* Library export/import (V2.2.0): a portable JSON of the user's own
+   bookmarks, highlights and notes. */
+export type LibraryExport={
+ app:'bible-together';
+ version:1;
+ exported_at:string;
+ bookmarks:{chapter_id:string;verse_label:string;verse_order:number}[];
+ highlights:{chapter_id:string;verse_label:string;verse_order:number;color:HighlightColor}[];
+ notes:{chapter_id:string;verse_label:string;verse_order:number;body:string}[];
+};
+export function buildLibraryExport(bookmarks:Bookmark[],highlights:Highlight[],notes:VerseNote[],now=new Date()):LibraryExport{
+ return {
+  app:'bible-together',version:1,exported_at:now.toISOString(),
+  bookmarks:bookmarks.map(b=>({chapter_id:b.chapter_id,verse_label:b.verse_label,verse_order:b.verse_order})),
+  highlights:highlights.map(h=>({chapter_id:h.chapter_id,verse_label:h.verse_label,verse_order:h.verse_order,color:h.color})),
+  notes:notes.map(n=>({chapter_id:n.chapter_id,verse_label:n.verse_label,verse_order:n.verse_order,body:n.body}))
+ };
+}
+const CHAPTER_RE=/^[A-Z0-9]{3}-\d{1,3}$/;
+function cleanRef(x:unknown):{chapter_id:string;verse_label:string;verse_order:number}|null{
+ if(!x||typeof x!=='object')return null;
+ const r=x as Record<string,unknown>;
+ if(typeof r.chapter_id!=='string'||!CHAPTER_RE.test(r.chapter_id))return null;
+ if(typeof r.verse_label!=='string'||!/^\d{1,3}$/.test(r.verse_label))return null;
+ const order=Number(r.verse_order);
+ if(!Number.isInteger(order)||order<1||order>300)return null;
+ return{chapter_id:r.chapter_id,verse_label:r.verse_label,verse_order:order};
+}
+export function parseLibraryExport(text:string):LibraryExport|null{
+ let raw:unknown;
+ try{raw=JSON.parse(text)}catch{return null}
+ if(!raw||typeof raw!=='object')return null;
+ const r=raw as Record<string,unknown>;
+ if(r.app!=='bible-together'||r.version!==1)return null;
+ const bookmarks=(Array.isArray(r.bookmarks)?r.bookmarks:[]).map(cleanRef).filter((x):x is NonNullable<typeof x>=>x!==null);
+ const highlights=(Array.isArray(r.highlights)?r.highlights:[]).map(x=>{
+  const ref=cleanRef(x);if(!ref)return null;
+  const color=(x as Record<string,unknown>).color;
+  return HIGHLIGHT_COLORS.includes(color as HighlightColor)?{...ref,color:color as HighlightColor}:null;
+ }).filter((x):x is NonNullable<typeof x>=>x!==null);
+ const notes=(Array.isArray(r.notes)?r.notes:[]).map(x=>{
+  const ref=cleanRef(x);if(!ref)return null;
+  const body=(x as Record<string,unknown>).body;
+  return typeof body==='string'&&body.trim().length>=1&&body.length<=5000?{...ref,body}:null;
+ }).filter((x):x is NonNullable<typeof x>=>x!==null);
+ return{app:'bible-together',version:1,exported_at:typeof r.exported_at==='string'?r.exported_at:'',bookmarks,highlights,notes};
+}
