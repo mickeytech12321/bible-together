@@ -1,14 +1,32 @@
-# Bible Together Android v1.0.0
+# Bible Together Android v2.0.0
 
-A native Android shell for the existing bilingual Bible Together production site:
-https://bible-together-by-m1ckey.vercel.app/
+A standalone native Android app for Bible Together. The full bilingual web app
+is bundled inside the APK and served to the WebView from a local virtual
+origin (`https://app.bibletogether.local`), so the app opens and reads offline
+from first launch — no first-load network dependency. Accounts, groups,
+journeys and sync talk to the same Supabase backend as the website; downloaded
+Bible translations and the library sync queue work exactly as on the web.
 
-Package: `app.bibletogether.mobile`. Android 8.0+ (API 26), target Android 15 (API 35).
-It preserves the live web app and its account/session storage in Android WebView;
-the native toolbar opens a standalone reminder screen even when offline. First
-load of the web app needs connectivity; previously cached PWA data use Android
-WebView's web storage/service worker support. Native reminders do not depend on
+Package: `app.bibletogether.mobile`. Android 8.0+ (API 26), target Android 15
+(API 35), versionCode 20000. Deep links to
+`https://bible-together-by-m1ckey.vercel.app/...` and `bibletogether://...`
+open the matching screen in the app. Native daily reminders do not depend on
 the web process, a Supabase session, Web Push, or the network.
+
+## Building
+
+1. Build the web app first: `npm ci && npm run build` (with the production
+   `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local`).
+2. Set `ANDROID_HOME`, `BT_ANDROID_KEYSTORE`, `BT_ANDROID_STORE_PASS`
+   (and optionally `BT_ANDROID_KEY_ALIAS`, `WEB_DIST`).
+3. Run `bash android/scripts/build.sh`. It runs the JVM unit tests, bundles
+   `dist/` into the APK assets with a Content-Security-Policy meta tag, and
+   signs + verifies the APK.
+
+For a Play Store release, use your own release keystore and add an
+`assetlinks.json` (package + release SHA-256 fingerprint) at
+`https://bible-together-by-m1ckey.vercel.app/.well-known/assetlinks.json`,
+then set `android:autoVerify="true"` on the VIEW intent filter.
 
 ## Daily reminders
 1. Open the APK and tap **Reminder**. Enable **Remind me every day**.
@@ -31,8 +49,8 @@ after reboot. Android can delay inexact alarms. No persistent foreground service
 or background network polling is used. Notification preferences are device-local.
 
 ## Security
-Only the exact production HTTPS host runs in the WebView; other HTTP(S) links
-open externally. No JavaScript bridge, file/content URL access, cleartext,
+Only the bundled local origin runs in the WebView; production-site links are
+mapped to the same screen locally, and other HTTP(S) links open externally. No JavaScript bridge, file/content URL access, cleartext,
 or WebView debugging. The native settings/receiver are not exported. The APK
 contains no Supabase secrets. Existing production database data is not altered.
 Email verification and recovery links may open in a separate browser; Android

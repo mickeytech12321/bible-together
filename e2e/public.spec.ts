@@ -43,7 +43,7 @@ test('guest settings hide account actions and offer sign-in',async({page})=>{
  await expect(page.getByRole('button',{name:'Light'})).toBeVisible();
  await expect(page.getByText('Sign in to manage your account, bookmarks and notes.')).toBeVisible();
  await expect(page.getByRole('link',{name:'Edit profile'})).toHaveCount(0);
- await expect(page.getByText('Bible Together v1.6.0')).toBeVisible();
+ await expect(page.getByText('Bible Together v2.0.0')).toBeVisible();
 });
 test('login offers show-password and register validates confirmation',async({page})=>{
  await page.goto('/auth/login');
@@ -71,7 +71,7 @@ test('offline downloads page lists translations', async ({page})=>{
 });
 test('settings links to offline downloads and shows version', async ({page})=>{
  await page.goto('/settings');
- await expect(page.getByText('Bible Together v1.6.0')).toBeVisible();
+ await expect(page.getByText('Bible Together v2.0.0')).toBeVisible();
  await expect(page.getByRole('link',{name:'Offline Bible downloads'})).toBeVisible();
 });
 

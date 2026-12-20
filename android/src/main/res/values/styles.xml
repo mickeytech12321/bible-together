@@ -2,7 +2,7 @@
   <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
     <item name="android:fontFamily">sans</item>
     <item name="android:colorAccent">#345A43</item>
-    <item name="android:windowBackground">#F6F5EF</item>
+    <item name="android:windowBackground">@drawable/splash</item>
     <item name="android:statusBarColor">#F6F5EF</item>
     <item name="android:navigationBarColor">#F6F5EF</item>
     <item name="android:windowLightStatusBar">true</item>

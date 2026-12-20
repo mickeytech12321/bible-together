@@ -20,19 +20,29 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 
 public final class MainActivity extends Activity {
     public static final String ORIGIN = "https://bible-together-by-m1ckey.vercel.app";
     static final String OPEN_BIBLE = "app.bibletogether.mobile.OPEN_BIBLE";
     private WebView web;
     private LinearLayout errorView;
-    private String failedUrl = ORIGIN;
+    private String failedUrl = AssetPaths.LOCAL_ORIGIN + "/";
     private boolean failed;
 
     static boolean trusted(Uri uri) {
         return uri != null && "https".equalsIgnoreCase(uri.getScheme())
-            && "bible-together-by-m1ckey.vercel.app".equalsIgnoreCase(uri.getHost())
+            && (AssetPaths.LOCAL_HOST.equalsIgnoreCase(uri.getHost())
+                || "bible-together-by-m1ckey.vercel.app".equalsIgnoreCase(uri.getHost()))
             && (uri.getPort() == -1 || uri.getPort() == 443) && uri.getUserInfo() == null;
+    }
+    static String localUrl(Uri uri) {
+        String path = uri.getPath() == null ? "/" : uri.getPath();
+        String query = uri.getEncodedQuery() == null ? "" : "?" + uri.getEncodedQuery();
+        return AssetPaths.LOCAL_ORIGIN + path + query;
     }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -64,15 +74,36 @@ public final class MainActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
         settings.setMediaPlaybackRequiresUserGesture(true);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
+        settings.setTextZoom(100);
+        settings.setDatabaseEnabled(true);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         WebView.setWebContentsDebuggingEnabled(false);
         // No native JavaScript interface: the network page has no alarm/notification privileges.
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest request) {
+                Uri u = request.getUrl();
+                if (u == null || !AssetPaths.LOCAL_HOST.equalsIgnoreCase(u.getHost())) return null;
+                String asset = AssetPaths.resolve(u.getPath());
+                try {
+                    InputStream body = getAssets().open(asset);
+                    Map<String, String> headers = new HashMap<>();
+                    headers.put("Cache-Control", AssetPaths.isImmutable(asset) ? "public, max-age=31536000, immutable" : "no-cache");
+                    return new WebResourceResponse(AssetPaths.mimeFor(asset), "UTF-8", 200, "OK", headers, body);
+                } catch (IOException e) {
+                    return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", null,
+                        new java.io.ByteArrayInputStream(new byte[0]));
+                }
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest request) {
                 Uri u = request.getUrl();
                 if (!request.isForMainFrame()) return false;
+                if (trusted(u) && "bible-together-by-m1ckey.vercel.app".equalsIgnoreCase(u.getHost())) {
+                    w.loadUrl(localUrl(u)); return true;
+                }
                 if (trusted(u)) return false;
                 if ("https".equalsIgnoreCase(u.getScheme()) || "http".equalsIgnoreCase(u.getScheme())
                     || "mailto".equalsIgnoreCase(u.getScheme())) {
@@ -110,14 +141,18 @@ public final class MainActivity extends Activity {
         if (state == null || web.restoreState(state) == null) load(getIntent());
     }
     private void showError(Uri uri) {
-        failed = true; failedUrl = trusted(uri) ? uri.toString() : ORIGIN; errorView.setVisibility(View.VISIBLE);
+        failed = true; failedUrl = trusted(uri) ? localUrl(uri) : AssetPaths.LOCAL_ORIGIN + "/"; errorView.setVisibility(View.VISIBLE);
     }
     private void load(Intent intent) {
-        web.loadUrl(ORIGIN + (intent != null && OPEN_BIBLE.equals(intent.getAction()) ? "/bible" : "/"));
+        if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null && trusted(intent.getData())) {
+            web.loadUrl(localUrl(intent.getData()));
+        } else {
+            web.loadUrl(AssetPaths.LOCAL_ORIGIN + (intent != null && OPEN_BIBLE.equals(intent.getAction()) ? "/bible" : "/"));
+        }
     }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent); setIntent(intent);
-        if (OPEN_BIBLE.equals(intent.getAction())) load(intent);
+        if (OPEN_BIBLE.equals(intent.getAction()) || Intent.ACTION_VIEW.equals(intent.getAction())) load(intent);
     }
     @Override protected void onResume() { super.onResume(); ReminderScheduler.restore(this); web.onResume(); }
     @Override protected void onPause() { CookieManager.getInstance().flush(); web.onPause(); super.onPause(); }
