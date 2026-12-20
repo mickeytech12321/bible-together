@@ -30,7 +30,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'sha256-A89mGQfZCZJmFptjIg5bf+7KvvwnErvao/E2GhEes3Y='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://tcqhxcivhomxqgpzjsxy.supabase.co wss://tcqhxcivhomxqgpzjsxy.supabase.co; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+          "value": "default-src 'self'; script-src 'self' 'sha256-A89mGQfZCZJmFptjIg5bf+7KvvwnErvao/E2GhEes3Y='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://tcqhxcivhomxqgpzjsxy.supabase.co wss://tcqhxcivhomxqgpzjsxy.supabase.co; media-src 'self' https://ebible.org https://*.ebible.org; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
         },
         {
           "key": "Strict-Transport-Security",

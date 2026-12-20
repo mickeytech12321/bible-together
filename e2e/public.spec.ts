@@ -43,7 +43,7 @@ test('guest settings hide account actions and offer sign-in',async({page})=>{
  await expect(page.getByRole('button',{name:'Light'})).toBeVisible();
  await expect(page.getByText('Sign in to manage your account, bookmarks and notes.')).toBeVisible();
  await expect(page.getByRole('link',{name:'Edit profile'})).toHaveCount(0);
- await expect(page.getByText('Bible Together v1.5.0')).toBeVisible();
+ await expect(page.getByText('Bible Together v1.6.0')).toBeVisible();
 });
 test('login offers show-password and register validates confirmation',async({page})=>{
  await page.goto('/auth/login');
@@ -71,7 +71,7 @@ test('offline downloads page lists translations', async ({page})=>{
 });
 test('settings links to offline downloads and shows version', async ({page})=>{
  await page.goto('/settings');
- await expect(page.getByText('Bible Together v1.5.0')).toBeVisible();
+ await expect(page.getByText('Bible Together v1.6.0')).toBeVisible();
  await expect(page.getByRole('link',{name:'Offline Bible downloads'})).toBeVisible();
 });
 
@@ -82,4 +82,10 @@ test('Coptic calendar shows today, feasts and synaxarium', async ({page})=>{
  await expect(page.getByRole('heading',{name:/Synaxarium/})).toBeVisible();
  await expect(page.getByText('Upcoming feasts and fasts')).toBeVisible();
  await expect(page.getByRole('link',{name:/Psalm/})).toBeVisible();
+});
+
+test('reader offers chapter audio', async ({page})=>{
+ await page.goto('/read/GEN-1');
+ await expect(page.getByText('Listen')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Play'})).toBeVisible();
 });
