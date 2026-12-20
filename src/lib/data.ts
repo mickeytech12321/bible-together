@@ -10,7 +10,7 @@ export type Book={id:string;en:string;ar:string;testament:'OT'|'NT';chapter_coun
 export type Journey={id:string;group_id:string;book_id:string;title:string;start_date:string;status:'active'|'paused'|'completed';paused_on:string|null};
 export type Plan={id:string;scheduled_date:string;journey_plan_chapters:{chapter_id:string}[]};
 export type Progress={user_id:string;chapter_id:string;completed_at:string};
-export type Reflection={id:string;group_id:string;author_id:string;body:string;kind:string;visibility:'group'|'private';created_at:string;chapter_id:string|null;verse_reference:string|null;journey_id:string|null;profiles:Profile|null};
+export type Reflection={id:string;group_id:string;author_id:string;body:string;kind:string;visibility:'group'|'private';created_at:string;chapter_id:string|null;verse_reference:string|null;journey_id:string|null;pinned_at:string|null;pinned_by:string|null;profiles:Profile|null};
 export async function groups(){return result(await client().from('reading_groups').select('*').order('created_at')) as Group[]}
 export async function books(){const r=await publicBible<unknown[]>('canon_books',{select:'position,bible_books(id,testament,chapter_count,addition,book_names(language,name))',canon_id:'eq.coptic-orthodox',order:'position.asc'});return (r as unknown as {position:number;bible_books:{id:string;testament:'OT'|'NT';chapter_count:number;addition:boolean;book_names:{language:string;name:string}[]}}[]).map(x=>({...x.bible_books,position:x.position,en:x.bible_books.book_names.find(n=>n.language==='en')?.name||x.bible_books.id,ar:x.bible_books.book_names.find(n=>n.language==='ar')?.name||x.bible_books.id}))}
 export async function roster(id:string){return result(await client().from('group_members').select('*,profiles:profiles!group_members_user_id_fkey(*)').eq('group_id',id)) as Member[]}
@@ -23,4 +23,20 @@ export function stats(plan:Plan[],progress:Progress[],people:string[],me:string,
  const own=new Set(progress.filter(p=>p.user_id===me).map(p=>p.chapter_id)).size;
  const pct=(n:number)=>total?Math.round(100*n/total):0;
  return {total,scheduled,own,personal:pct(own),schedule:pct(scheduled),group:people.length?Math.round(people.reduce((sum,u)=>sum+pct(new Set(progress.filter(p=>p.user_id===u).map(p=>p.chapter_id)).size),0)/people.length):0,status:own>scheduled?'ahead':own<scheduled?'behind':'on-track'};
+}
+export type NotificationPrefs={comments?:boolean;reactions?:boolean;mentions?:boolean;reflections?:boolean;journeys?:boolean};
+export const NOTIFICATION_PREF_KEYS:(keyof NotificationPrefs)[]=['comments','reactions','mentions','reflections','journeys'];
+export function prefEnabled(prefs:NotificationPrefs|null|undefined,key:keyof NotificationPrefs):boolean{return prefs?.[key]!==false}
+export type ReflectionCounts={comments:Map<string,number>;reactions:Map<string,number>};
+export function sortReflections(list:Reflection[],counts:ReflectionCounts,mode:'newest'|'encouraged'):Reflection[]{
+ return [...list].sort((a,b)=>{
+  const pinA=a.pinned_at?1:0,pinB=b.pinned_at?1:0;
+  if(pinA!==pinB)return pinB-pinA;
+  if(mode==='encouraged'){
+   const score=(r:Reflection)=>(counts.reactions.get(r.id)||0)*2+(counts.comments.get(r.id)||0);
+   const diff=score(b)-score(a);
+   if(diff!==0)return diff;
+  }
+  return b.created_at.localeCompare(a.created_at);
+ });
 }
