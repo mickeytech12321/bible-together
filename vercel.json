@@ -4,6 +4,22 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/bible-data/canon_books",
+      "destination": "https://tcqhxcivhomxqgpzjsxy.supabase.co/rest/v1/canon_books"
+    },
+    {
+      "source": "/bible-data/bible_translations",
+      "destination": "https://tcqhxcivhomxqgpzjsxy.supabase.co/rest/v1/bible_translations"
+    },
+    {
+      "source": "/bible-data/bible_verses",
+      "destination": "https://tcqhxcivhomxqgpzjsxy.supabase.co/rest/v1/bible_verses"
+    },
+    {
+      "source": "/bible-data/bible_verse_mappings",
+      "destination": "https://tcqhxcivhomxqgpzjsxy.supabase.co/rest/v1/bible_verse_mappings"
+    },
+    {
       "source": "/((?!assets/|.*\\.).*)",
       "destination": "/index.html"
     }

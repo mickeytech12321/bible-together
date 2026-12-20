@@ -1,3 +1,4 @@
+import {publicBible} from './publicBible';
 import {supabase} from './supabase';
 import type {PostgrestError} from '@supabase/supabase-js';
 export function client(){if(!supabase)throw new Error('Supabase is not configured');return supabase}
@@ -11,7 +12,7 @@ export type Plan={id:string;scheduled_date:string;journey_plan_chapters:{chapter
 export type Progress={user_id:string;chapter_id:string;completed_at:string};
 export type Reflection={id:string;group_id:string;author_id:string;body:string;kind:string;visibility:'group'|'private';created_at:string;chapter_id:string|null;verse_reference:string|null;journey_id:string|null;profiles:Profile|null};
 export async function groups(){return result(await client().from('reading_groups').select('*').order('created_at')) as Group[]}
-export async function books(){const r=result(await client().from('canon_books').select('position,bible_books(id,testament,chapter_count,addition,book_names(language,name))').eq('canon_id','coptic-orthodox').order('position'));return (r as unknown as {position:number;bible_books:{id:string;testament:'OT'|'NT';chapter_count:number;addition:boolean;book_names:{language:string;name:string}[]}}[]).map(x=>({...x.bible_books,position:x.position,en:x.bible_books.book_names.find(n=>n.language==='en')?.name||x.bible_books.id,ar:x.bible_books.book_names.find(n=>n.language==='ar')?.name||x.bible_books.id}))}
+export async function books(){const r=await publicBible<unknown[]>('canon_books',{select:'position,bible_books(id,testament,chapter_count,addition,book_names(language,name))',canon_id:'eq.coptic-orthodox',order:'position.asc'});return (r as unknown as {position:number;bible_books:{id:string;testament:'OT'|'NT';chapter_count:number;addition:boolean;book_names:{language:string;name:string}[]}}[]).map(x=>({...x.bible_books,position:x.position,en:x.bible_books.book_names.find(n=>n.language==='en')?.name||x.bible_books.id,ar:x.bible_books.book_names.find(n=>n.language==='ar')?.name||x.bible_books.id}))}
 export async function roster(id:string){return result(await client().from('group_members').select('*,profiles(*)').eq('group_id',id)) as Member[]}
 export async function journeys(group?:string){let q=client().from('group_journeys').select('*').order('created_at',{ascending:false});if(group)q=q.eq('group_id',group);return result(await q) as Journey[]}
 export async function rpc<T>(name:string,args:Record<string,unknown>){return result(await client().rpc(name,args)) as T}
