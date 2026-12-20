@@ -38,3 +38,27 @@ test('service worker manifest is served and shell can reload offline',async({pag
  await expect(page.locator('.scripture .verse').first()).toBeVisible();
  await expect(page.getByText(/Offline — cached/)).toBeVisible();await context.setOffline(false);
 });
+test('guest settings hide account actions and offer sign-in',async({page})=>{
+ await page.goto('/settings');
+ await expect(page.getByRole('button',{name:'Light'})).toBeVisible();
+ await expect(page.getByText('Sign in to manage your account, bookmarks and notes.')).toBeVisible();
+ await expect(page.getByRole('link',{name:'Edit profile'})).toHaveCount(0);
+ await expect(page.getByText('Bible Together v1.1.0')).toBeVisible();
+});
+test('login offers show-password and register validates confirmation',async({page})=>{
+ await page.goto('/auth/login');
+ await expect(page.getByRole('button',{name:'Show password'})).toBeVisible();
+ await page.goto('/auth/register');
+ await expect(page.getByLabel('Confirm password')).toBeVisible();
+ await expect(page.getByText('Use at least 8 characters.')).toBeVisible();
+});
+test('public verse search finds text and links to the reader',async({page})=>{
+ await page.goto('/search?q=beginning');
+ await expect(page.getByText(/In the beginning, God created/i)).toBeVisible();
+ await page.getByRole('link',{name:/Genesis 1:1/}).first().click();
+ await expect(page).toHaveURL(/GEN-1/);
+});
+test('protected library route redirects guests to sign in',async({page})=>{
+ await page.goto('/library');
+ await expect(page.getByRole('heading',{name:'Welcome back'})).toBeVisible();
+});
