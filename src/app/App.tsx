@@ -31,7 +31,7 @@ function SettingsProvider({children}:{children:ReactNode}){
 function Protected({children,requireProfile=true}:{children:ReactNode;requireProfile?:boolean}){
  const {loading,session,profile,profileLoading,profileError}=useAuth(),loc=useLocation();
  if(loading||(session&&profileLoading))return <Loading/>;
- if(!session)return <Navigate to="/auth/login" state={{from:loc.pathname+loc.search}} replace/>;
+ if(!session)return <Navigate to={'/auth/login?next='+encodeURIComponent(loc.pathname+loc.search)} state={{from:loc.pathname+loc.search}} replace/>;
  if(profileError)return <ErrorNotice error={profileError}/>;
  if(requireProfile&&(!profile||!profile.username))return <Navigate to="/onboarding" state={{from:loc.pathname+loc.search}} replace/>;
  return children;
