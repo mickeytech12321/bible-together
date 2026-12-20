@@ -1,6 +1,18 @@
 import {test,expect} from '@playwright/test';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+const exec=promisify(execFile);
+// Optional real-data bridge for CI environments where Chromium cannot reach
+// Supabase directly but the workspace HTTPS client can. Never mocks scripture.
+test.beforeEach(async({page})=>{
+ if(!process.env.BT_E2E_API_BRIDGE)return;
+ await page.route(/https:\/\/[a-z0-9]+\.supabase\.co\/rest\/v1\/(canon_books|bible_translations|bible_verses|bible_verse_mappings)\?/,async route=>{
+  try{const {stdout}=await exec('curl',['--fail','--silent','--show-error','--max-time','35','-H','apikey: '+route.request().headers().apikey,'-H','Accept: application/json',route.request().url()],{maxBuffer:5*1024*1024});await route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:stdout})}
+  catch(e){await route.abort('failed');throw e}
+ });
+});
 test('landing, persistent appearance and RTL',async({page})=>{
- await page.goto('/');await expect(page.getByText('Read together.',{exact:false}).first()).toBeVisible();
+ await page.goto('/');await expect(page.getByRole('heading',{name:/Read together/})).toBeVisible();
  await page.getByRole('button',{name:'Toggle dark mode'}).click();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
  await page.reload();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
  await page.getByRole('button',{name:'Switch language'}).click();await expect(page.locator('html')).toHaveAttribute('dir','rtl');
@@ -8,7 +20,7 @@ test('landing, persistent appearance and RTL',async({page})=>{
 });
 test('public reader loads genuine editions, chapter navigation & parallel',async({page})=>{
  await page.goto('/read/GEN-1');await expect(page.getByText(/In the beginning, God created/i)).toBeVisible();
- await page.getByLabel('Reading language').selectOption('parallel');
+ await page.getByRole('combobox',{name:'Reading language'}).selectOption('parallel');
  await expect(page.locator('.scripture [dir=rtl] .verse').first()).toBeVisible();await expect(page.getByText('No verified verse alignment. Columns are independent.')).toBeVisible();
  await page.getByRole('button',{name:'Next',exact:true}).click();await expect(page).toHaveURL(/GEN-2/);
 });
