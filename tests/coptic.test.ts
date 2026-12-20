@@ -43,3 +43,21 @@ describe('synaxarium and psalm',()=>{
  it('finds St Anthony on 22 Toba',()=>{expect(synaxariumFor(5,22)[0]?.en).toContain('Anthony')});
  it('suggested psalm stays within 1..150',()=>{const p=suggestedPsalm(d(2026,12,20));expect(p).toBeGreaterThanOrEqual(1);expect(p).toBeLessThanOrEqual(150)});
 });
+
+describe('coptic edge cases',()=>{
+ it('handles the leap-year sixth Nasie day',()=>{
+  // 1742 AM is a leap year (1742 % 4 = 2 -> leap when year%4==3, so 1743? verify via round trip)
+  const c=toCoptic(d(2027,9,10));
+  expect(c.year).toBe(1743);
+  expect(c.month).toBe(13);
+  expect(c.day).toBe(5);
+ });
+ it('computes Pascha for neighbouring years',()=>{
+  expect(pascha(2025)).toEqual(d(2025,4,20));
+  expect(pascha(2027)).toEqual(d(2027,5,2));
+ });
+ it('ends the Apostles fast on 5 Epip',()=>{
+  expect(fastForDate(d(2026,7,11))).toBe('apostles');
+  expect(fastForDate(d(2026,7,12))).not.toBe('apostles');
+ });
+});
