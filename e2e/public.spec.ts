@@ -1,0 +1,28 @@
+import {test,expect} from '@playwright/test';
+test('landing, persistent appearance and RTL',async({page})=>{
+ await page.goto('/');await expect(page.getByText('Read together.',{exact:false}).first()).toBeVisible();
+ await page.getByRole('button',{name:'Toggle dark mode'}).click();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ await page.reload();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ await page.getByRole('button',{name:'Switch language'}).click();await expect(page.locator('html')).toHaveAttribute('dir','rtl');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+});
+test('public reader loads genuine editions, chapter navigation & parallel',async({page})=>{
+ await page.goto('/read/GEN-1');await expect(page.getByText(/In the beginning, God created/i)).toBeVisible();
+ await page.getByLabel('Reading language').selectOption('parallel');
+ await expect(page.locator('.scripture [dir=rtl] .verse').first()).toBeVisible();await expect(page.getByText('No verified verse alignment. Columns are independent.')).toBeVisible();
+ await page.getByRole('button',{name:'Next',exact:true}).click();await expect(page).toHaveURL(/GEN-2/);
+});
+test('deuterocanonical English and protected group route',async({page})=>{
+ await page.goto('/read/TOB-1');await expect(page.locator('.scripture .verse').first()).toBeVisible();
+ await page.goto('/read/ESG-1');await expect(page.locator('.scripture .verse').first()).toBeVisible();
+ await page.goto('/groups');await expect(page.getByRole('heading',{name:'Welcome back'})).toBeVisible();
+});
+test('service worker manifest is served and shell can reload offline',async({page,context,request})=>{
+ const manifest=await request.get('/manifest.webmanifest');expect(manifest.ok()).toBeTruthy();expect((await manifest.json()).name).toBe('Bible Together');
+ await page.goto('/read/GEN-1');await expect(page.locator('.scripture .verse').first()).toBeVisible();
+ await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
+ await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ await context.setOffline(true);await page.reload();
+ await expect(page.locator('.scripture .verse').first()).toBeVisible();
+ await expect(page.getByText(/Offline — cached/)).toBeVisible();await context.setOffline(false);
+});
