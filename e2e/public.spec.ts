@@ -79,7 +79,7 @@ test('Coptic calendar shows today, feasts and synaxarium', async ({page})=>{
  await page.goto('/calendar');
  await expect(page.getByRole('heading',{name:'Coptic calendar'})).toBeVisible();
  await expect(page.getByText('Coptic date')).toBeVisible();
- await expect(page.getByText(/Synaxarium/)).toBeVisible();
+ await expect(page.getByRole('heading',{name:/Synaxarium/})).toBeVisible();
  await expect(page.getByText('Upcoming feasts and fasts')).toBeVisible();
  await expect(page.getByRole('link',{name:/Psalm/})).toBeVisible();
 });
