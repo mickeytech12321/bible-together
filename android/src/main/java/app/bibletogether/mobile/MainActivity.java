@@ -1,6 +1,9 @@
 package app.bibletogether.mobile;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
@@ -28,6 +31,9 @@ import java.util.Map;
 public final class MainActivity extends Activity {
     public static final String ORIGIN = "https://bible-together-by-m1ckey.vercel.app";
     static final String OPEN_BIBLE = "app.bibletogether.mobile.OPEN_BIBLE";
+    static final String OPEN_PATH = "app.bibletogether.mobile.OPEN_PATH";
+    static final String EXTRA_PATH = "path";
+    private static final int REQUEST_NOTIFICATIONS = 302;
     private WebView web;
     private LinearLayout errorView;
     private String failedUrl = AssetPaths.LOCAL_ORIGIN + "/";
@@ -47,6 +53,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         ReminderNotifications.createChannel(this);
+        NotificationPoster.createChannels(this);
         LinearLayout root = Ui.column(this); root.setBackgroundColor(Ui.color(this, R.color.background));
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(Ui.dp(this, 16), Ui.dp(this, 2), Ui.dp(this, 10), Ui.dp(this, 2));
@@ -81,7 +88,10 @@ public final class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         WebView.setWebContentsDebuggingEnabled(false);
-        // No native JavaScript interface: the network page has no alarm/notification privileges.
+        // The bridge is reachable only from the bundled local origin: remote
+        // main-frame links open externally and remote subframes are blocked
+        // below, so no remote script ever runs in this WebView.
+        web.addJavascriptInterface(new NativeBridge(this), "BibleTogetherNative");
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest request) {
@@ -100,7 +110,14 @@ public final class MainActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest request) {
                 Uri u = request.getUrl();
-                if (!request.isForMainFrame()) return false;
+                if (!request.isForMainFrame()) {
+                    // Block remote subframes (they would inherit the JS bridge);
+                    // the bundled CSP already limits frames to 'self'.
+                    boolean remote = ("https".equalsIgnoreCase(u.getScheme())
+                        || "http".equalsIgnoreCase(u.getScheme()))
+                        && !AssetPaths.LOCAL_HOST.equalsIgnoreCase(u.getHost());
+                    return remote;
+                }
                 if (trusted(u) && "bible-together-by-m1ckey.vercel.app".equalsIgnoreCase(u.getHost())) {
                     w.loadUrl(localUrl(u)); return true;
                 }
@@ -143,18 +160,53 @@ public final class MainActivity extends Activity {
     private void showError(Uri uri) {
         failed = true; failedUrl = trusted(uri) ? localUrl(uri) : AssetPaths.LOCAL_ORIGIN + "/"; errorView.setVisibility(View.VISIBLE);
     }
+    /** bibletogether://calendar, bibletogether:///journeys/3 -> local path, else null. */
+    static String schemePath(Uri uri) {
+        if (uri == null || !"bibletogether".equalsIgnoreCase(uri.getScheme())) return null;
+        String path = uri.getPath() == null ? "" : uri.getPath();
+        if ((path.isEmpty() || "/".equals(path)) && uri.getHost() != null && !uri.getHost().isEmpty()) {
+            path = "/" + uri.getHost();
+        }
+        String query = uri.getEncodedQuery() == null ? "" : "?" + uri.getEncodedQuery();
+        String clean = BridgePayload.sanitizePath(path + query, null);
+        return clean;
+    }
     private void load(Intent intent) {
-        if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null && trusted(intent.getData())) {
+        if (intent != null && OPEN_PATH.equals(intent.getAction())) {
+            // Notification tap: path was validated when posted; validate again.
+            web.loadUrl(AssetPaths.LOCAL_ORIGIN
+                + BridgePayload.sanitizePath(intent.getStringExtra(EXTRA_PATH), "/notifications"));
+        } else if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null
+                && schemePath(intent.getData()) != null) {
+            web.loadUrl(AssetPaths.LOCAL_ORIGIN + schemePath(intent.getData()));
+        } else if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null && trusted(intent.getData())) {
             web.loadUrl(localUrl(intent.getData()));
         } else {
             web.loadUrl(AssetPaths.LOCAL_ORIGIN + (intent != null && OPEN_BIBLE.equals(intent.getAction()) ? "/bible" : "/"));
         }
     }
+    /** Called on the UI thread from NativeBridge.requestNotificationPermission(). */
+    void requestNotificationPermissionFromBridge() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+            NotificationPoster.markPermissionRequested(this);
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+        }
+    }
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code == REQUEST_NOTIFICATIONS) {
+            ReminderScheduler.restore(this);
+            DailyScheduler.restore(this);
+        }
+    }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent); setIntent(intent);
-        if (OPEN_BIBLE.equals(intent.getAction()) || Intent.ACTION_VIEW.equals(intent.getAction())) load(intent);
+        if (OPEN_BIBLE.equals(intent.getAction()) || OPEN_PATH.equals(intent.getAction())
+                || Intent.ACTION_VIEW.equals(intent.getAction())) load(intent);
     }
-    @Override protected void onResume() { super.onResume(); ReminderScheduler.restore(this); web.onResume(); }
+    @Override protected void onResume() { super.onResume(); ReminderScheduler.restore(this); DailyScheduler.restore(this); web.onResume(); }
     @Override protected void onPause() { CookieManager.getInstance().flush(); web.onPause(); super.onPause(); }
     @Override protected void onSaveInstanceState(Bundle state) { web.saveState(state); super.onSaveInstanceState(state); }
     @Override public void onBackPressed() {

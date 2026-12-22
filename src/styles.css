@@ -45,3 +45,11 @@
 .listen-progress{font-variant-numeric:tabular-nums;opacity:.8}
 .listen-rate{display:inline-flex;gap:6px;align-items:center;font-size:.9rem}
 .verse.speaking{background:rgba(47,111,94,.18);border-radius:6px}
+
+/* Notifications page (worker C): daily calendar card, permission row, time input */
+.notif-today-body{margin:0;opacity:.85;line-height:1.55}
+.notif-permission{align-items:flex-start}
+.notif-permission small{display:block;opacity:.75;margin-top:2px;line-height:1.45}
+.notif-meta{opacity:.65}
+.daily-time-input{font:inherit;padding:6px 10px;border:1px solid var(--line,#e3e0d5);border-radius:10px;background:transparent;color:inherit}
+.daily-time-input:disabled{opacity:.45}

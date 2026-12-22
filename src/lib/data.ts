@@ -24,7 +24,7 @@ export function stats(plan:Plan[],progress:Progress[],people:string[],me:string,
  const pct=(n:number)=>total?Math.round(100*n/total):0;
  return {total,scheduled,own,personal:pct(own),schedule:pct(scheduled),group:people.length?Math.round(people.reduce((sum,u)=>sum+pct(new Set(progress.filter(p=>p.user_id===u).map(p=>p.chapter_id)).size),0)/people.length):0,status:own>scheduled?'ahead':own<scheduled?'behind':'on-track'};
 }
-export type NotificationPrefs={comments?:boolean;reactions?:boolean;mentions?:boolean;reflections?:boolean;journeys?:boolean};
+export type NotificationPrefs={comments?:boolean;reactions?:boolean;mentions?:boolean;reflections?:boolean;journeys?:boolean;journeyProgress?:boolean;dailyCalendar?:boolean;dailyTime?:string};
 export const NOTIFICATION_PREF_KEYS:(keyof NotificationPrefs)[]=['comments','reactions','mentions','reflections','journeys'];
 export function prefEnabled(prefs:NotificationPrefs|null|undefined,key:keyof NotificationPrefs):boolean{return prefs?.[key]!==false}
 export type ReflectionCounts={comments:Map<string,number>;reactions:Map<string,number>};

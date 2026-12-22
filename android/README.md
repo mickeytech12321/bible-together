@@ -1,4 +1,4 @@
-# Bible Together Android v2.0.0
+# Bible Together Android v2.4.0
 
 A standalone native Android app for Bible Together. The full bilingual web app
 is bundled inside the APK and served to the WebView from a local virtual
@@ -8,10 +8,13 @@ journeys and sync talk to the same Supabase backend as the website; downloaded
 Bible translations and the library sync queue work exactly as on the web.
 
 Package: `app.bibletogether.mobile`. Android 8.0+ (API 26), target Android 15
-(API 35), versionCode 20000. Deep links to
+(API 35), versionCode 24000. Deep links to
 `https://bible-together-by-m1ckey.vercel.app/...` and `bibletogether://...`
-open the matching screen in the app. Native daily reminders do not depend on
-the web process, a Supabase session, Web Push, or the network.
+open the matching screen in the app (`bibletogether://calendar`,
+`bibletogether:///journeys/<id>`, `/notifications`, …). Native daily reminders
+and the daily calendar notification do not depend on the web process, a
+Supabase session, Web Push/Firebase, or the network — they are local
+AlarmManager schedules fed by the web app through a JS bridge.
 
 ## Building
 
@@ -27,6 +30,57 @@ For a Play Store release, use your own release keystore and add an
 `assetlinks.json` (package + release SHA-256 fingerprint) at
 `https://bible-together-by-m1ckey.vercel.app/.well-known/assetlinks.json`,
 then set `android:autoVerify="true"` on the VIEW intent filter.
+
+## Native notifications (JS bridge)
+
+The bundled web app talks to Android through `window.BibleTogetherNative`
+(string in / string out). It exists only inside the APK — feature-detect it:
+
+```js
+const native = window.BibleTogetherNative;
+if (native?.isNative() === "true") { /* … */ }
+```
+
+| Method | Returns | Behaviour |
+|---|---|---|
+| `isNative()` | `"true"` | Bridge present (APK only). |
+| `getNotificationPermission()` | `"granted" \| "denied" \| "default"` | `default` = never asked (Android 13+); before Android 13 it reflects the app notification toggle. |
+| `requestNotificationPermission()` | state before the request | Shows the Android 13+ `POST_NOTIFICATIONS` prompt asynchronously; poll `getNotificationPermission()` afterwards. No-op when already granted / pre-13. |
+| `showNotification(json)` | `"true"` if posted | `{id?, title, body, url}` — posts a real phone notification now on the **updates** channel (journey/social). Same `id` replaces the previous notification. Tap opens `url` in the app. |
+| `scheduleDaily(json)` | `"true"` if stored + armed | `{time: "HH:MM", lang: "en"\|"ar", items: [{date: "YYYY-MM-DD", title, body, url}]}` — stores the items on-device and arms a daily alarm at `time` (device wall clock). Re-calling replaces time/language/items; send fresh items whenever the app runs. |
+| `cancelDaily()` | `"true"` | Cancels the daily calendar alarm and clears stored items. |
+
+`url` must be a local relative path (`/calendar`, `/notifications`,
+`/journeys/<id>`); anything else (absolute/protocol-relative URLs, backslashes)
+falls back to `/notifications` (updates) or `/calendar` (daily). Malformed
+JSON returns `"false"` and changes nothing. Titles/bodies are capped
+(200/1000 chars), items at 400 days, one item per date (last wins).
+
+### Daily calendar flow
+1. Web app (user opted in) calls `requestNotificationPermission()`, then
+   `scheduleDaily(...)` with upcoming days' Synaxarium/feasts/readings content.
+2. At the chosen time the alarm fires — app closed, offline, signed out, all
+   fine — and posts that date's item on the **daily_calendar** channel.
+   Tap opens the item's `url` (usually `/calendar`).
+3. If that date has no stored item (items exhausted / never sent), a generic
+   EN/AR "Today in the Church calendar" notification is posted instead, so
+   the daily rhythm never silently stops. The next day is re-armed either way.
+4. The schedule survives reboot, app upgrade, time-zone and clock changes
+   (re-armed by the same receiver as the reading reminder). Exact alarm when
+   the Alarms & reminders access is granted, inexact backup otherwise.
+5. The native **Reminder** screen shows the daily calendar status (time,
+   language, days of content ready); it is managed from the web app's
+   notification settings, not edited natively.
+
+Permission steps for the user: allow notifications when prompted (Android
+13+), optionally grant **Alarms & reminders** precise access for exact timing,
+and keep the `daily_calendar` / `updates` channels enabled in Android
+notification settings. Honest limits: force-stopping the app, restrictive OEM
+battery modes, disabled notifications/channels, or a locked device before
+first unlock after reboot can prevent or delay delivery; inexact alarms may
+be delayed by Android. There is no Firebase/FCM — nothing is pushed from a
+server, so journey/social notifications appear only while the app is running
+(or when it next syncs), unlike the locally scheduled daily notification.
 
 ## Daily reminders
 1. Open the APK and tap **Reminder**. Enable **Remind me every day**.
@@ -50,14 +104,18 @@ or background network polling is used. Notification preferences are device-local
 
 ## Security
 Only the bundled local origin runs in the WebView; production-site links are
-mapped to the same screen locally, and other HTTP(S) links open externally. No JavaScript bridge, file/content URL access, cleartext,
+mapped to the same screen locally, other HTTP(S) links open externally, and
+remote subframes are blocked — so the `BibleTogetherNative` JS bridge is
+reachable only by the bundled app, never by a remote page. Bridge payloads are
+validated natively (local paths only, size caps). No file/content URL access, cleartext,
 or WebView debugging. The native settings/receiver are not exported. The APK
 contains no Supabase secrets. Existing production database data is not altered.
 Email verification and recovery links may open in a separate browser; Android
 verified App Links and full multi-account auth remain to be verified.
 
 ## Test and build
-Requires Java 21 JDK (compiler + jar modules), Android SDK platform 35,
+Requires a JDK with compiler + jar modules (17 or 21 both work; set
+`JAVA_HOME` or put `java` on PATH), Android SDK platform 35,
 build-tools 35.0.0, zip, and the private signing keystore.
 ```bash
 bash android/scripts/test.sh
@@ -71,9 +129,15 @@ The signing material must never be committed or included in a source archive.
 Keep the same signing key securely backed up to install future updates over
 v1.0.0. Increase manifest versionCode and versionName for each release.
 
+> Signing continuity (v2.4.0): _placeholder — coordinator to fill in which
+> keystore signs the v2.4.0 APK and whether it installs over the previous
+> test APK (`build/Bible-Together-v2.0.0-test.apk`, temporary test key) or
+> requires uninstall/reinstall. Do not commit the keystore or its password._
+
 ## Verified
 - 15/15 JVM scheduling assertions, including DST gap/overlap, local time,
-  duplicate/stale/early alarm rejection.
+  duplicate/stale/early alarm rejection; 44/44 bridge-payload assertions
+  (URL validation, payload parsing/dedupe, fallback, next-alarm).
 - Compiled Android resources/manifest, Java classes and DEX.
 - APK aligned and verified with Android APK signing v2 and v3.
 - Manifest inspection confirms notification/alarm/reboot permissions, API 26

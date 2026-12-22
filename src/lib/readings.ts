@@ -23,7 +23,7 @@ const BOOK_NAMES:Record<string,[string,string]>={
  '1TH':['1 Thessalonians','تسالونيكي الأولى'],'2TH':['2 Thessalonians','تسالونيكي الثانية'],
  '1TI':['1 Timothy','تيموثاوس الأولى'],'2TI':['2 Timothy','تيموثاوس الثانية'],TIT:['Titus','تيطس'],
  PHM:['Philemon','فليمون'],HEB:['Hebrews','العبرانيين'],JAS:['James','يعقوب'],
- '1PE':['1 Peter','بطرس الأولى'],'2PE':['2 Peter','بطرس الثانية'],'1JN':['1 John','يوحنا الأولى'],
+ JON:['Jonah','يونان'],'1PE':['1 Peter','بطرس الأولى'],'2PE':['2 Peter','بطرس الثانية'],'1JN':['1 John','يوحنا الأولى'],
  '2JN':['2 John','يوحنا الثانية'],'3JN':['3 John','يوحنا الثالثة'],JUD:['Jude','يهوذا'],ACT:['Acts','أعمال الرسل']
 };
 function ref(book:string,chapter:number):ReadingRef{
@@ -61,7 +61,11 @@ const FEAST_GOSPELS:Record<string,ReadingRef>={
  cana:ref('JHN',2),
  'good-friday':ref('JHN',19),
  'holy-thursday':ref('JHN',13),
- 'holy-saturday':ref('MAT',27)
+ 'holy-saturday':ref('MAT',27),
+ 'thomas-sunday':ref('JHN',20),
+ 'lazarus-saturday':ref('JHN',11),
+ 'jonah-feast':ref('JON',2),
+ nayrouz:ref('LUK',4)
 };
 
 export function copticDayOfYear(date:Date):number{
@@ -108,6 +112,9 @@ export const FAST_GUIDANCE:Record<Exclude<FastKind,null>,{en:string;ar:string}>=
  virgin:{
   en:'Virgin\'s Fast: abstain from meat, dairy and eggs; fish is permitted except on Wednesdays and Fridays.',
   ar:'صوم العذراء: الامتناع عن اللحوم والألبان والبيض، والسمك مسموح ما عدا الأربعاء والجمعة.'},
+ paramoun:{
+  en:'Paramoun: a strict fast of preparation on the eve of the Theophany, without fish.',
+  ar:'البرامون: صوم صارم للاستعداد في عشية عيد الغطاس، بدون سمك.'},
  'wednesday-friday':{
   en:'Wednesday and Friday fast: abstain from meat, dairy, eggs and fish.',
   ar:'صوم الأربعاء والجمعة: الامتناع عن اللحوم والألبان والبيض والسمك.'}

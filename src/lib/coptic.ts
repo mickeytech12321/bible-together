@@ -28,6 +28,14 @@ export function copticToJdn(coptic:CopticDate):number{
 }
 export function copticToDate(coptic:CopticDate):Date{return jdnToDate(copticToJdn(coptic))}
 export function isCopticLeap(year:number):boolean{return year%4===3}
+export function daysInCopticMonth(month:number,year:number):number{return month===13?(isCopticLeap(year)?6:5):30}
+export function daysInCopticYear(year:number):number{return isCopticLeap(year)?366:365}
+/* The Nativity is 29 Koiak; in the year after a Coptic leap year that falls
+   on 8 January and the Church keeps the feast on 7 January (28 Koiak). */
+export function nativityFeastJdn(copticYear:number):number{
+ const jdn=copticToJdn({year:copticYear,month:4,day:29});
+ return jdnToGregorian(jdn).day===8?jdn-1:jdn;
+}
 export function formatCoptic(coptic:CopticDate,lang:'en'|'ar'):string{
  const month=(lang==='ar'?COPTIC_MONTHS_AR:COPTIC_MONTHS_EN)[coptic.month-1];
  return lang==='ar'?`${coptic.day} ${month} ${coptic.year}`:`${coptic.day} ${month} ${coptic.year} AM`;
@@ -53,11 +61,14 @@ export function feastsForYear(year:number):Feast[]{
  const feasts:Feast[]=[
   movable(-69,'jonah-fast-start','Fast of Jonah begins','بدء صوم يونان',false),
   movable(-55,'lent-start','Great Lent begins','بدء الصوم الكبير'),
+  movable(-66,'jonah-feast','Feast of Jonah','عيد يونان النبي',false),
+  movable(-8,'lazarus-saturday','Lazarus Saturday','سبت لعازر',false),
   movable(-7,'palm-sunday','Palm Sunday','أحد الشعانين'),
   movable(-3,'holy-thursday','Holy Thursday','خميس العهد'),
   movable(-2,'good-friday','Good Friday','الجمعة العظيمة'),
   movable(-1,'holy-saturday','Holy Saturday','سبت النور'),
   movable(0,'pascha','Feast of the Resurrection (Pascha)','عيد القيامة المجيد'),
+  movable(7,'thomas-sunday','Thomas Sunday','أحد توما',false),
   movable(39,'ascension','Feast of the Ascension','عيد الصعود'),
   movable(49,'pentecost','Feast of Pentecost','عيد العنصرة'),
   movable(50,'apostles-fast-start',"Apostles' Fast begins",'بدء صوم الرسل',false),
@@ -75,9 +86,11 @@ export function feastsForYear(year:number):Feast[]{
   fixedFeast(year,12,13,'transfiguration','Feast of the Transfiguration','عيد التجلي',true),
   fixedFeast(year,12,16,'assumption','Assumption of the Virgin Mary','عيد صعود جسد السيدة العذراء',true),
  ];
+ const nativity=feasts.find(f=>f.id==='nativity');
+ if(nativity&&nativity.date.getDate()===8)nativity.date=jdnToDate(dateToJdn(nativity.date)-1);
  return feasts.sort((a,b)=>a.date.getTime()-b.date.getTime());
 }
-export type FastKind='great-lent'|'jonah'|'apostles'|'nativity'|'virgin'|'wednesday-friday'|null;
+export type FastKind='great-lent'|'jonah'|'apostles'|'nativity'|'virgin'|'paramoun'|'wednesday-friday'|null;
 export function fastForDate(date:Date):FastKind{
  const jdn=dateToJdn(date),year=date.getFullYear();
  const easter=paschaJdn(year);
@@ -86,8 +99,15 @@ export function fastForDate(date:Date):FastKind{
  const apostlesEnd=copticToJdn({year:toCoptic(jdnToDate(easter)).year,month:11,day:5});
  if(jdn>=easter+50&&jdn<apostlesEnd)return 'apostles';
  const coptic=toCoptic(date);
- const nativityFast=(coptic.month===3&&coptic.day>=16)||coptic.month===4&&coptic.day<=28;
+ const nativityFast=(coptic.month===3&&coptic.day>=16)||(coptic.month===4&&jdn<nativityFeastJdn(coptic.year));
  if(nativityFast)return 'nativity';
+ /* Paramoun of the Theophany: the day before 11 Toba, moved to the Friday
+    before when the feast falls on Sunday or Monday. (The Nativity paramoun
+    falls inside the Nativity fast above.) */
+ const theophanyJdn=copticToJdn({year:coptic.year,month:5,day:11});
+ const theophanyWeekday=jdnToDate(theophanyJdn).getDay();
+ const paramounJdn=theophanyWeekday===0?theophanyJdn-2:theophanyWeekday===1?theophanyJdn-3:theophanyJdn-1;
+ if(jdn===paramounJdn)return 'paramoun';
  if(coptic.month===12&&coptic.day>=1&&coptic.day<=15)return 'virgin';
  const weekday=date.getDay();
  const holyFifty=jdn>=easter&&jdn<=easter+49;
@@ -101,6 +121,7 @@ export const FAST_LABELS:Record<Exclude<FastKind,null>,{en:string;ar:string}>={
  'apostles':{en:"Apostles' Fast",ar:'صوم الرسل'},
  'nativity':{en:'Nativity Fast',ar:'صوم الميلاد'},
  'virgin':{en:"Virgin Mary's Fast",ar:'صوم السيدة العذراء'},
+ 'paramoun':{en:'Paramoun fast (eve of the Theophany)',ar:'صوم البرامون (عشية الغطاس)'},
  'wednesday-friday':{en:'Wednesday/Friday fast',ar:'صوم الأربعاء والجمعة'},
 };
 export function feastsOn(date:Date):Feast[]{const jdn=dateToJdn(date);return feastsForYear(date.getFullYear()).filter(f=>dateToJdn(f.date)===jdn)}
@@ -108,6 +129,36 @@ export function upcomingFeasts(from:Date,days:number):Feast[]{
  const start=dateToJdn(from),end=start+days;
  const all=[...feastsForYear(from.getFullYear()),...feastsForYear(from.getFullYear()+1)];
  return all.filter(f=>{const j=dateToJdn(f.date);return j>=start&&j<=end});
+}
+export type FastPeriod={kind:Exclude<FastKind,null>;en:string;ar:string;start:Date;end:Date};
+/* Seasonal fast periods (not the weekly Wednesday/Friday fast), for the
+   calendar's upcoming list and notification scheduling. A period already
+   under way is included, with its real start date. */
+export function fastPeriodsForYear(year:number):FastPeriod[]{
+ const easter=paschaJdn(year);
+ const copticYear=toCoptic(new Date(year,0,15)).year;
+ const period=(kind:FastPeriod['kind'],startJdn:number,endJdn:number):FastPeriod=>({kind,en:FAST_LABELS[kind].en,ar:FAST_LABELS[kind].ar,start:jdnToDate(startJdn),end:jdnToDate(endJdn)});
+ const apostlesEnd=copticToJdn({year:toCoptic(jdnToDate(easter)).year,month:11,day:4});
+ const periods:FastPeriod[]=[
+  period('jonah',easter-69,easter-67),
+  period('great-lent',easter-55,easter-1),
+  period('apostles',easter+50,apostlesEnd),
+ ];
+ for(const cy of [copticYear-1,copticYear,copticYear+1]){
+  periods.push(period('nativity',copticToJdn({year:cy,month:3,day:16}),nativityFeastJdn(cy)-1));
+  periods.push(period('virgin',copticToJdn({year:cy,month:12,day:1}),copticToJdn({year:cy,month:12,day:15})));
+ }
+ const seen=new Set<string>();
+ return periods
+  .filter(p=>{const k=p.kind+dateToJdn(p.start);if(seen.has(k))return false;seen.add(k);return p.end.getFullYear()===year||p.start.getFullYear()===year})
+  .sort((a,b)=>a.start.getTime()-b.start.getTime());
+}
+export function upcomingFasts(from:Date,days:number):FastPeriod[]{
+ const start=dateToJdn(from),end=start+days;
+ const all=[...fastPeriodsForYear(from.getFullYear()),...fastPeriodsForYear(from.getFullYear()+1)];
+ const seen=new Set<string>();
+ return all.filter(p=>{const k=p.kind+dateToJdn(p.start);if(seen.has(k))return false;seen.add(k);return dateToJdn(p.end)>=start&&dateToJdn(p.start)<=end})
+  .sort((a,b)=>a.start.getTime()-b.start.getTime());
 }
 export type DayInfo={date:Date;coptic:CopticDate;feasts:Feast[];fast:FastKind;isSunday:boolean};
 export function dayInfo(date:Date):DayInfo{return {date,coptic:toCoptic(date),feasts:feastsOn(date),fast:fastForDate(date),isSunday:date.getDay()===0}}

@@ -35,7 +35,7 @@ describe('daily readings',()=>{
 });
 describe('fast guidance',()=>{
  it('covers every fast kind in both languages',()=>{
-  for(const k of ['great-lent','jonah','apostles','nativity','virgin','wednesday-friday'] as const){
+  for(const k of ['great-lent','jonah','apostles','nativity','virgin','paramoun','wednesday-friday'] as const){
    expect(FAST_GUIDANCE[k].en.length).toBeGreaterThan(10);
    expect(FAST_GUIDANCE[k].ar.length).toBeGreaterThan(10);
   }

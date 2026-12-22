@@ -31,4 +31,10 @@
   <string name="notification_body">Take a moment to read the Bible together today.</string>
   <string name="test_title">Bible Together test reminder</string>
   <string name="test_body">Your reading notifications are working.</string>
+  <string name="daily_channel">Daily calendar</string>
+  <string name="daily_channel_description">Today\'s saints, feasts and readings from the Church calendar.</string>
+  <string name="updates_channel">Journey and social updates</string>
+  <string name="updates_channel_description">Updates from your journeys, groups and friends.</string>
+  <string name="daily_calendar_status_off">Daily calendar notification is off. Turn it on in the app\'s notification settings.</string>
+  <string name="daily_calendar_status_on">Daily calendar notification at %1$s (%2$s), %3$d day(s) of content ready. Managed in the app\'s notification settings.</string>
 </resources>

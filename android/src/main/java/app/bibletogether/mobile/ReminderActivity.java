@@ -29,6 +29,7 @@ public final class ReminderActivity extends Activity {
     private Switch enable;
     private Button timeButton, exactButton, notificationButton;
     private TextView status;
+    private TextView dailyStatus;
     private Spinner language;
     private int hour, minute;
     private boolean testAfterPermission;
@@ -89,6 +90,11 @@ public final class ReminderActivity extends Activity {
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         page.addView(status, new LinearLayout.LayoutParams(-1, -2));
         Ui.space(page, this, 12);
+        dailyStatus = Ui.text(this, "", 15, false, R.color.foreground);
+        dailyStatus.setBackground(Ui.background(this, R.color.surface, 14, true));
+        dailyStatus.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 14));
+        page.addView(dailyStatus, new LinearLayout.LayoutParams(-1, -2));
+        Ui.space(page, this, 12);
 
         exactButton = Ui.button(this, R.string.exact_access, false);
         page.addView(exactButton, new LinearLayout.LayoutParams(-1, -2));
@@ -136,7 +142,19 @@ public final class ReminderActivity extends Activity {
         if (scheduled || !enable.isChecked()) Toast.makeText(this, R.string.saved, Toast.LENGTH_SHORT).show();
         if (enable.isChecked() && !ReminderNotifications.allowed(this)) askNotification(false);
     }
+    private void refreshDailyStatus() {
+        DailyScheduleStore daily = new DailyScheduleStore(this);
+        if (!daily.enabled()) {
+            dailyStatus.setText(R.string.daily_calendar_status_off);
+        } else {
+            dailyStatus.setText(getString(R.string.daily_calendar_status_on,
+                clock(daily.hour(), daily.minute()),
+                "ar".equals(daily.language()) ? "العربية" : "English",
+                daily.itemCount()));
+        }
+    }
     private void refreshStatus() {
+        refreshDailyStatus();
         if (dirty) status.setText(R.string.status_unsaved);
         else if (!store.enabled()) status.setText(R.string.status_disabled);
         else if (!ReminderNotifications.allowed(this)) status.setText(R.string.status_blocked);

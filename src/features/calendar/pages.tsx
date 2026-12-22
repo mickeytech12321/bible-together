@@ -1,8 +1,8 @@
 import {useMemo,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {BookOpen,CalendarDays,ChevronLeft,ChevronRight,ExternalLink,Sparkles} from 'lucide-react';
-import {COPTIC_MONTHS_AR,COPTIC_MONTHS_EN,FAST_LABELS,dayInfo,formatCoptic,stTaklaKatamerosUrl,upcomingFeasts} from '../../lib/coptic';
-import {synaxariumFor} from '../../lib/synaxarium';
+import {COPTIC_MONTHS_AR,COPTIC_MONTHS_EN,FAST_LABELS,dayInfo,formatCoptic,stTaklaKatamerosUrl,upcomingFasts,upcomingFeasts} from '../../lib/coptic';
+import {synaxariumCoverage,synaxariumFor} from '../../lib/synaxarium';
 import {FAST_GUIDANCE,FAST_GUIDANCE_NOTE,dailyReadings,type ReadingRef} from '../../lib/readings';
 import {useText} from '../../lib/preferences';
 import {ButtonLink,Card,Empty,Page} from '../../components/ui';
@@ -18,6 +18,9 @@ export function CalendarPage(){
  const info=dayInfo(selected);
  const entries=synaxariumFor(info.coptic.month,info.coptic.day);
  const upcoming=useMemo(()=>upcomingFeasts(today,75),[today]);
+ const upcomingFastPeriods=useMemo(()=>upcomingFasts(today,120),[today]);
+ const coverage=useMemo(()=>synaxariumCoverage(),[]);
+ const fmtDay=(date:Date)=>new Intl.DateTimeFormat(lang==='ar'?'ar-EG':'en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(date);
  const firstOfMonth=new Date(viewYear,viewMonth,1);
  const startOffset=firstOfMonth.getDay();
  const daysInMonth=new Date(viewYear,viewMonth+1,0).getDate();
@@ -49,10 +52,18 @@ export function CalendarPage(){
  <Card className="stack">
   <h2>{gregLabel}</h2>
   <p><strong>{t('Coptic date','التاريخ القبطي')}:</strong> {formatCoptic(info.coptic,lang)}</p>
+  <h3>{t('What happened on this day','ماذا حدث في هذا اليوم')}</h3>
+  <p>{[
+   ...info.feasts.filter(f=>!f.id.endsWith('-start')).map(f=>lang==='ar'?f.ar:f.en),
+   ...entries.map(e=>lang==='ar'?e.ar:e.en),
+   ...(info.fast?[t('Fast','صوم')+': '+(lang==='ar'?FAST_LABELS[info.fast].ar:FAST_LABELS[info.fast].en)]:[]),
+   t("Today's Gospel",'إنجيل اليوم')+': '+(lang==='ar'?dailyReadings(selected).liturgy.gospel.labelAr:dailyReadings(selected).liturgy.gospel.labelEn),
+  ].join(' · ')}</p>
   {info.feasts.length?info.feasts.map(f=><p key={f.id} className="notice feast-note"><Sparkles size={15}/> {lang==='ar'?f.ar:f.en}</p>):<p>{t('No major feast on this day.','لا يوجد عيد كبير في هذا اليوم.')}</p>}
   {info.fast?<><p className="notice">{t('Fasting','الصوم')}: {lang==='ar'?FAST_LABELS[info.fast].ar:FAST_LABELS[info.fast].en}</p><p className="license-note">{lang==='ar'?FAST_GUIDANCE[info.fast].ar:FAST_GUIDANCE[info.fast].en} {lang==='ar'?FAST_GUIDANCE_NOTE.ar:FAST_GUIDANCE_NOTE.en}</p></>:<p>{t('No fast on this day.','لا يوجد صوم في هذا اليوم.')}</p>}
   <h3>{t('Synaxarium — major commemorations','السنكسار — التذكارات الكبرى')}</h3>
   {entries.length?entries.map(e=><div key={e.en} className="stack"><strong>{lang==='ar'?e.ar:e.en}</strong><p>{lang==='ar'?e.summaryAr:e.summaryEn}</p>{e.chapterId&&<Link className="text-link" to={'/read/'+e.chapterId}><BookOpen size={14}/> {t('Read in the Bible','اقرأ في الكتاب المقدس')}</Link>}</div>):<Empty>{t('No major commemoration in the current selection for this day.','لا يوجد تذكار كبير في المختارات الحالية لهذا اليوم.')}</Empty>}
+  <p className="license-note">{t(`Major commemorations: ${coverage.totalEntries} entries across ${coverage.daysCovered} of ${coverage.totalDays} days — the full daily Synaxarium text is pending a licensed dataset, so some days have no entry yet.`,`التذكارات الكبرى: ${coverage.totalEntries} تذكارًا في ${coverage.daysCovered} من ${coverage.totalDays} يومًا — النص الكامل للسنكسار اليومي ما يزال بانتظار مصدر مرخّص، لذلك بعض الأيام بلا تذكار بعد.`)}</p>
   <h3>{t('Daily readings','قراءات اليوم')}</h3>
   {(()=>{const r=dailyReadings(selected);const rl=(x:ReadingRef)=><Link className="text-link" to={'/read/'+x.book+'-'+x.chapter}>{lang==='ar'?x.labelAr:x.labelEn}</Link>;const pl=(n:number)=><Link className="text-link" to={'/read/PSA-'+n}>{t('Psalm','مزمور')} {n}</Link>;return <div className="stack">
    <p><strong>{t('Vespers','العشية')}:</strong> {pl(r.vespers.psalm)} · {rl(r.vespers.gospel)}</p>
@@ -66,7 +77,10 @@ export function CalendarPage(){
  </Card>
  <Card className="stack">
   <h2>{t('Upcoming feasts and fasts','الأعياد والأصوام القادمة')}</h2>
-  {upcoming.map(f=><button key={f.id+f.date.toISOString()} className="list-row calendar-upcoming" onClick={()=>pick(f.date)}><span className="grow"><strong>{lang==='ar'?f.ar:f.en}</strong><br/><small>{new Intl.DateTimeFormat(lang==='ar'?'ar-EG':'en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(f.date)} · {formatCoptic(dayInfo(f.date).coptic,lang)}</small></span></button>)}
+  {upcoming.map(f=><button key={f.id+f.date.toISOString()} className="list-row calendar-upcoming" onClick={()=>pick(f.date)}><span className="grow"><strong>{lang==='ar'?f.ar:f.en}</strong><br/><small>{fmtDay(f.date)} · {formatCoptic(dayInfo(f.date).coptic,lang)}</small></span></button>)}
+  <h3>{t('Upcoming fasts','الأصوام القادمة')}</h3>
+  {upcomingFastPeriods.map(f=><button key={f.kind+f.start.toISOString()} className="list-row calendar-upcoming" onClick={()=>pick(f.start<today?today:f.start)}><span className="grow"><strong>{lang==='ar'?f.ar:f.en}</strong><br/><small>{fmtDay(f.start)} — {fmtDay(f.end)} · {formatCoptic(dayInfo(f.start).coptic,lang)}</small></span></button>)}
+  <p className="license-note">{t('Plus the Wednesday and Friday fast most weeks, except during the Holy Fifty Days.','بالإضافة إلى صوم الأربعاء والجمعة في معظم الأسابيع، ما عدا الخمسين المقدسة.')}</p>
  </Card>
  <ButtonLink secondary to="/bible">{t('Open the Bible library','افتح مكتبة الكتاب')}</ButtonLink>
  </Page>;

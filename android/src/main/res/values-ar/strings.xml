@@ -31,4 +31,10 @@
   <string name="notification_body">خصص لحظات لقراءة الكتاب المقدس معًا اليوم.</string>
   <string name="test_title">إشعار تجريبي من Bible Together</string>
   <string name="test_body">إشعارات القراءة تعمل الآن.</string>
+  <string name="daily_channel">التقويم اليومي</string>
+  <string name="daily_channel_description">قديسو اليوم وأعياده وقراءاته من تقويم الكنيسة.</string>
+  <string name="updates_channel">تحديثات الرحلات والمجتمع</string>
+  <string name="updates_channel_description">تحديثات من رحلاتك ومجموعاتك وأصدقائك.</string>
+  <string name="daily_calendar_status_off">إشعار التقويم اليومي متوقف. فعّله من إعدادات الإشعارات داخل التطبيق.</string>
+  <string name="daily_calendar_status_on">إشعار التقويم اليومي الساعة %1$s (%2$s)، ومحتوى %3$d يوم جاهز. يُدار من إعدادات الإشعارات داخل التطبيق.</string>
 </resources>

@@ -7,9 +7,10 @@ cd "$(dirname "$0")/.."
 BT_ANDROID_KEY_ALIAS="${BT_ANDROID_KEY_ALIAS:-bible-together}"
 BT="$ANDROID_HOME/build-tools/35.0.0"
 PLATFORM="$ANDROID_HOME/platforms/android-35/android.jar"
-OUT="${1:-build/Bible-Together-v2.0.0.apk}"
+OUT="${1:-build/Bible-Together-v2.4.0.apk}"
 WEB_DIST="${WEB_DIST:-../dist}"
 mkdir -p "$(dirname "$OUT")"
+JAVA="${JAVA_HOME:+$JAVA_HOME/bin/}java"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/generated" "$WORK/classes" "$WORK/dex"
@@ -32,8 +33,8 @@ p.write_text(html)
 PY
 "$BT/aapt2" compile --dir src/main/res -o "$WORK/resources.zip"
 "$BT/aapt2" link -I "$PLATFORM" --manifest src/main/AndroidManifest.xml --java "$WORK/generated" -A "$WORK/assets" -o "$WORK/unsigned.apk" "$WORK/resources.zip"
-find src/main/java "$WORK/generated" -name '*.java' -print0 | xargs -0 java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -source 8 -target 8 -cp "$PLATFORM" -d "$WORK/classes"
-java -m jdk.jartool/sun.tools.jar.Main cf "$WORK/classes.jar" -C "$WORK/classes" .
+find src/main/java "$WORK/generated" -name '*.java' -print0 | xargs -0 "$JAVA" -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -source 8 -target 8 -cp "$PLATFORM" -d "$WORK/classes"
+"$JAVA" -m jdk.jartool/sun.tools.jar.Main cf "$WORK/classes.jar" -C "$WORK/classes" .
 "$BT/d8" --lib "$PLATFORM" --min-api 26 --output "$WORK/dex" "$WORK/classes.jar"
 zip -q -j "$WORK/unsigned.apk" "$WORK/dex/classes.dex"
 "$BT/zipalign" -f -p 4 "$WORK/unsigned.apk" "$WORK/aligned.apk"
