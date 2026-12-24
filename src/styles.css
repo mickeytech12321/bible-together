@@ -70,3 +70,9 @@
 .daily-time-input{font:inherit;padding:6px 10px;border:1px solid var(--line,#e3e0d5);border-radius:10px;background:transparent;color:inherit}
 .daily-time-input:disabled{opacity:.45}
 .dialog-backdrop{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:18px;z-index:60}.dialog{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:15px;box-shadow:var(--shadow);padding:22px;max-width:420px;width:100%}.dialog p{margin-top:8px}.dialog-actions{justify-content:flex-end;margin-top:18px}
+
+/* V2.6.1: .meter was defined twice; the later bar-only rule clipped the
+   Meter label + progress inside journey cards. Restore normal flow. */
+.meter{height:auto;overflow:visible;background:none;border-radius:0;margin-top:0;max-width:none}
+.meter>div{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.meter progress{display:block;width:100%}
