@@ -8,7 +8,7 @@ journeys and sync talk to the same Supabase backend as the website; downloaded
 Bible translations and the library sync queue work exactly as on the web.
 
 Package: `app.bibletogether.mobile`. Android 8.0+ (API 26), target Android 15
-(API 35), versionCode 24000. Deep links to
+(API 35), versionCode 26100. Deep links to
 `https://bible-together-by-m1ckey.vercel.app/...` and `bibletogether://...`
 open the matching screen in the app (`bibletogether://calendar`,
 `bibletogether:///journeys/<id>`, `/notifications`, …). Native daily reminders
@@ -149,3 +149,17 @@ revocation, reboot/unlock, OEM battery policies, and device WebView auth/offline
 Test workflow: send a test notification, set a time 2 minutes ahead and close
 the app normally, confirm one alert, update time and test again, reboot and
 confirm daily scheduling. Do not use force-stop as a normal close test.
+
+
+## Signing secrets (GitHub Actions)
+
+The APK is built by `.github/workflows/build-apk.yml` (manual dispatch).
+Signing material lives only in GitHub Actions repository secrets, never in
+the repo: `ANDROID_KEYSTORE_BASE64` (PKCS12 keystore, base64),
+`ANDROID_KEYSTORE_PASSWORD`, alias `bible-together` (also stored as
+`ANDROID_KEY_ALIAS`). Web build secrets: `VITE_SUPABASE_URL`,
+`VITE_SUPABASE_PUBLISHABLE_KEY`. Any maintainer/AI can rebuild by running
+the workflow; secret values cannot be read back from GitHub, so keep an
+offline backup of the keystore + password. This key replaced the old test
+key whose password was never recorded, so v2.6.1 requires uninstalling the
+old APK once before installing.
