@@ -9,7 +9,6 @@ import {useGroups} from '../groups/pages';
 import {client,result,rpc,roster,sortReflections,type Reflection,type Profile} from '../../lib/data';
 import {mergePrefs,notificationText,resolvePrefs,type BoolPrefKey,type NotificationPrefsExt,type NotificationRow,type PermissionState} from '../../lib/notifications';
 import {isNativeApp,notificationPermission,requestNotificationPermission,scheduleDaily,showNotification} from '../../lib/nativeBridge';
-import {dailyCalendarContent} from '../../lib/dailyCalendar';
 import {useText} from '../../lib/preferences';
 import {ButtonLink,Card,ConfirmDialog,Empty,ErrorNotice,Field,Form,Loading,Page} from '../../components/ui';
 export function useReflections(limit=100){const{session}=useAuth();return useQuery({queryKey:['reflections',session?.user.id,limit],queryFn:async()=>{const r=await client().from('reflections').select('*,profiles:profiles!reflections_author_id_fkey(*)',{count:'exact'}).order('created_at',{ascending:false}).limit(limit);if(r.error)throw new Error(r.error.message);return {rows:(r.data||[]) as unknown as Reflection[],total:r.count??(r.data||[]).length}}})}
@@ -35,7 +34,6 @@ export function NotificationsPage(){
  const actorIds=useMemo(()=>Array.from(new Set((q.data?.rows||[]).map(n=>n.actor_id).filter((x):x is string=>!!x))),[q.data]);
  const actorsQ=useQuery({queryKey:['notification-actors',actorIds.join(',')],enabled:actorIds.length>0,queryFn:async()=>{const rows=result(await client().from('profiles').select('id,display_name').in('id',actorIds)) as {id:string;display_name:string}[];return new Map(rows.map(r=>[r.id,r.display_name]))}});
  const prefs=resolvePrefs(prefsQ.data);
- const today=useMemo(()=>{try{return dailyCalendarContent(new Date(),lang) as {title:string;body:string;url?:string}}catch{return null}},[lang]);
  useEffect(()=>{const refresh=()=>setPermission(notificationPermission());window.addEventListener('focus',refresh);return()=>window.removeEventListener('focus',refresh)},[]);
  async function mark(n:NotificationRow){try{result(await client().from('notifications').update({read_at:new Date().toISOString()}).eq('id',n.id));await q.refetch();await qc.invalidateQueries({queryKey:['unread-count']})}catch(e){setError(String(e))}}
  async function markAll(){try{result(await client().from('notifications').update({read_at:new Date().toISOString()}).eq('user_id',session!.user.id).is('read_at',null));await q.refetch();await qc.invalidateQueries({queryKey:['unread-count']})}catch(e){setError(String(e))}}
@@ -69,11 +67,6 @@ export function NotificationsPage(){
  const unread=(q.data?.rows||[]).filter(n=>!n.read_at).length;
  return <Page title={t('Notifications','الإشعارات')}>
   <ErrorNotice error={q.error||error}/>
-  {today&&<Card className="stack notif-today">
-   <div className="section-head"><h2><CalendarDays size={19}/> {t("Today's calendar",'تقويم اليوم')}</h2><Link className="text-link" to={today.url||'/calendar'}>{t('Open calendar','فتح التقويم')}</Link></div>
-   <strong>{today.title}</strong>
-   <p className="notif-today-body">{today.body}</p>
-  </Card>}
   <Card className="stack">
    <div className="section-head"><h2>{t('Notification preferences','تفضيلات الإشعارات')}</h2></div>
    {SOCIAL_PREF_KEYS.map(key=><label key={key} className="list-row"><span className="grow">{t(PREF_LABELS[key][0],PREF_LABELS[key][1])}</span><input type="checkbox" checked={prefs[key]} onChange={()=>void savePrefs({[key]:!prefs[key]})}/></label>)}
