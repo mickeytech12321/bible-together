@@ -61,6 +61,14 @@ export function addGuestNote(v:GuestVerseInput,body:string){
 export function removeGuestBookmark(id:string){const lib=readGuestLibrary();lib.bookmarks=lib.bookmarks.filter(b=>b.id!==id);saveGuestLibrary(lib)}
 export function removeGuestHighlight(id:string){const lib=readGuestLibrary();lib.highlights=lib.highlights.filter(h=>h.id!==id);saveGuestLibrary(lib)}
 export function removeGuestNote(id:string){const lib=readGuestLibrary();lib.notes=lib.notes.filter(n=>n.id!==id);saveGuestLibrary(lib)}
+export function removeGuestItems(ids:{bookmarks:string[];highlights:string[];notes:string[]}){
+ const lib=readGuestLibrary();
+ lib.bookmarks=lib.bookmarks.filter(b=>!ids.bookmarks.includes(b.id));
+ lib.highlights=lib.highlights.filter(h=>!ids.highlights.includes(h.id));
+ lib.notes=lib.notes.filter(n=>!ids.notes.includes(n.id));
+ saveGuestLibrary(lib);
+}
+export function clearGuestLibrary(){try{localStorage.removeItem(KEY)}catch{/* private mode */}window.dispatchEvent(new Event(EVENT))}
 
 /* React hook. With a chapterId, returns only that chapter's items (reader
    markers); without one, returns everything (library section). Re-reads on

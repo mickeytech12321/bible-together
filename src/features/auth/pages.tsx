@@ -8,6 +8,8 @@ import {BookOpen,Eye,EyeOff,KeyRound,Mail,ShieldCheck,Smartphone,Trash2} from 'l
 import {client,result} from '../../lib/data';
 import {Preferences,useText} from '../../lib/preferences';
 import {Card,ErrorNotice,Field,Form,Loading,Page,PASSWORD_MIN_LENGTH} from '../../components/ui';
+import {clearPrivateDeviceData} from '../../lib/signOutCleanup';
+import {AvatarUpload} from './AvatarUpload';
 import {useAuth} from './context';
 
 export {PASSWORD_MIN_LENGTH};
@@ -39,7 +41,7 @@ export function AuthPage({mode}:{mode:'login'|'register'|'forgot'|'reset'}){
 export function ProfileForm({onboarding=false}:{onboarding?:boolean}){
  const {session,profile,profileLoading}=useAuth(),{lang,theme}=useContext(Preferences),{t}=useText(),qc=useQueryClient(),nav=useNavigate(),loc=useLocation();
  if(profileLoading)return <Loading/>;
- return <Page title={onboarding?t('Make yourself at home','أهلًا بك'):t('Account settings','إعدادات الحساب')} description={t('Choose how your friends will see you.','اختر كيف سيظهر حسابك لأصدقائك.')}><Card><Form label={t('Save profile','حفظ الملف الشخصي')} onSubmit={async f=>{if(!session)throw new Error('Authentication required');const payload={id:session.user.id,display_name:String(f.get('display_name')).trim(),username:String(f.get('username')).trim().toLowerCase(),language:lang,theme};if(profile)result(await client().from('profiles').update({display_name:payload.display_name,username:payload.username,language:lang,theme}).eq('id',payload.id));else result(await client().from('profiles').insert(payload));await qc.invalidateQueries({queryKey:['profile']});if(onboarding)nav(safeNextPath(loc.state?.from))}}><Field label={t('Display name','الاسم المعروض')}><input name="display_name" required maxLength={80} defaultValue={profile?.display_name}/></Field><Field label={t('Unique username','اسم المستخدم المميز')}><input name="username" required pattern="[a-z0-9_]{3,24}" dir="ltr" defaultValue={profile?.username||''} placeholder="your_name"/></Field></Form></Card>{!onboarding&&<AccountSecurity/>}</Page>
+ return <Page title={onboarding?t('Make yourself at home','أهلًا بك'):t('Account settings','إعدادات الحساب')} description={t('Choose how your friends will see you.','اختر كيف سيظهر حسابك لأصدقائك.')}><Card><Form label={t('Save profile','حفظ الملف الشخصي')} onSubmit={async f=>{if(!session)throw new Error('Authentication required');const payload={id:session.user.id,display_name:String(f.get('display_name')).trim(),username:String(f.get('username')).trim().toLowerCase(),language:lang,theme};if(profile)result(await client().from('profiles').update({display_name:payload.display_name,username:payload.username,language:lang,theme}).eq('id',payload.id));else result(await client().from('profiles').insert(payload));await qc.invalidateQueries({queryKey:['profile']});if(onboarding)nav(safeNextPath(loc.state?.from))}}><Field label={t('Display name','الاسم المعروض')}><input name="display_name" required maxLength={80} defaultValue={profile?.display_name}/></Field><Field label={t('Unique username','اسم المستخدم المميز')}><input name="username" required pattern="[a-z0-9_]{3,24}" dir="ltr" defaultValue={profile?.username||''} placeholder="your_name"/></Field></Form><AvatarUpload/></Card>{!onboarding&&<AccountSecurity/>}</Page>
 }
 function AccountSecurity(){
  const{session}=useAuth(),{t}=useText(),nav=useNavigate(),[message,setMessage]=useState(''),[error,setError]=useState(''),[enroll,setEnroll]=useState<{id:string;qr:string;secret:string}|null>(null),[code,setCode]=useState(''),[confirmDelete,setConfirmDelete]=useState('');
@@ -59,7 +61,7 @@ function AccountSecurity(){
  <h3><Trash2 size={17}/> {t('Delete account','حذف الحساب')}</h3>
  <p>{t('Deleting your account permanently removes your profile, bookmarks, highlights, notes and reflections. Groups you own must be transferred or deleted first.','حذف حسابك يزيل نهائيًا ملفك وإشاراتك وتمييزاتك وملاحظاتك وتأملاتك. يجب نقل ملكية المجموعات التي تملكها أو حذفها أولًا.')}</p>
  <Field label={t('Type DELETE to confirm','اكتب DELETE للتأكيد')}><input value={confirmDelete} onChange={e=>setConfirmDelete(e.target.value)} dir="ltr"/></Field>
- <button className="danger" disabled={confirmDelete!=='DELETE'} onClick={()=>void run(async()=>{result(await client().rpc('delete_my_account'));await client().auth.signOut({scope:'local'});nav('/',{replace:true});return ''})}>{t('Permanently delete my account','حذف حسابي نهائيًا')}</button>
+ <button className="danger" disabled={confirmDelete!=='DELETE'} onClick={()=>void run(async()=>{result(await client().rpc('delete_my_account'));await clearPrivateDeviceData(session.user.id);await client().auth.signOut({scope:'local'});nav('/',{replace:true});return ''})}>{t('Permanently delete my account','حذف حسابي نهائيًا')}</button>
  {message&&<p className="notice" role="status">{message}</p>}<ErrorNotice error={error||factors.error}/>
  </Card>;
 }
