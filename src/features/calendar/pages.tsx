@@ -59,9 +59,9 @@ export function CalendarPage(){
   <p className="license-note">{t(`Major commemorations: ${coverage.totalEntries} entries across ${coverage.daysCovered} of ${coverage.totalDays} days — the full daily Synaxarium text is pending a licensed dataset, so some days have no entry yet.`,`التذكارات الكبرى: ${coverage.totalEntries} تذكارًا في ${coverage.daysCovered} من ${coverage.totalDays} يومًا — النص الكامل للسنكسار اليومي ما يزال بانتظار مصدر مرخّص، لذلك بعض الأيام بلا تذكار بعد.`)}</p>
   </div><div className="cal-section"><h3>{t('Daily readings','قراءات اليوم')}</h3>
   {(()=>{const r=dailyReadings(selected);const rl=(x:ReadingRef)=><Link className="text-link" to={'/read/'+x.book+'-'+x.chapter}>{lang==='ar'?x.labelAr:x.labelEn}</Link>;const pl=(n:number)=><Link className="text-link" to={'/read/PSA-'+n}>{t('Psalm','مزمور')} {n}</Link>;return <div className="stack">
-   <div className="cal-reading-row"><strong>{t('Vespers','العشية')}:</strong> {pl(r.vespers.psalm)} · {rl(r.vespers.gospel)}</p>
-   <div className="cal-reading-row"><strong>{t('Matins','باكر')}:</strong> {pl(r.matins.psalm)} · {rl(r.matins.gospel)}</p>
-   <div className="cal-reading-row"><strong>{t('Liturgy','القداس')}:</strong> {t('Pauline','البولس')} {rl(r.liturgy.pauline)} · {t('Catholic','الكاثوليكون')} {rl(r.liturgy.catholic)} · {t('Acts','الإبركسيس')} {rl(r.liturgy.acts)} · {pl(r.liturgy.psalm)} · {t('Gospel','الإنجيل')} {rl(r.liturgy.gospel)}</p>
+   <div className="cal-reading-row"><strong>{t('Vespers','العشية')}:</strong> {pl(r.vespers.psalm)} · {rl(r.vespers.gospel)}</div>
+   <div className="cal-reading-row"><strong>{t('Matins','باكر')}:</strong> {pl(r.matins.psalm)} · {rl(r.matins.gospel)}</div>
+   <div className="cal-reading-row"><strong>{t('Liturgy','القداس')}:</strong> {t('Pauline','البولس')} {rl(r.liturgy.pauline)} · {t('Catholic','الكاثوليكون')} {rl(r.liturgy.catholic)} · {t('Acts','الإبركسيس')} {rl(r.liturgy.acts)} · {pl(r.liturgy.psalm)} · {t('Gospel','الإنجيل')} {rl(r.liturgy.gospel)}</div>
    {r.feastGospel&&<p className="license-note">{t('Feast Gospel shown for the Liturgy.','إنجيل العيد معروض لقراءة القداس.')}</p>}
   </div>})()}
   <p className="license-note">{t('Suggested readings follow a devotional cycle by Coptic day. For the official Katameros readings of the day, see St-Takla.','القراءات المقترحة تتبع دورة تعبدية بحسب اليوم القبطي. لقراءات القطمارس الرسمية لليوم، راجع موقع الأنبا تكلا.')}</p>
