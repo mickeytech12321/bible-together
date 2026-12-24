@@ -3,6 +3,13 @@
 Date: 2026-12-20. Scope: integration, security and regression testing across
 V1.1.0–V2.0.0 (web + Android).
 
+> Historical record, kept as written. It no longer describes the current
+> release: V2.2.0 and V2.3.0 shipped later on 2026-12-20 and V2.4.0
+> shipped to production on 2026-12-23 (106/106 unit tests, lint, build
+> and Android JVM tests verified at ship time; APK native notifications
+> still await Mickey's phone test). Current state as of 2026-12-24 is
+> in docs/implementation-status.md.
+
 ## Automated suites
 
 | Suite | Result |

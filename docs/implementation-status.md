@@ -1,12 +1,93 @@
-# Implementation status — production release, 20 December 2026
+# Implementation status — V2.4.0 in production (updated 2026-12-24)
 
-Implemented: bilingual responsive shell, dark/light/system theme, auth screens and onboarding; protected group, journey, reflection and notification pages; group management, limited invitations, member roles; Coptic Orthodox book/reference catalog; edition-aware bilingual reader, chapter navigation, selection and explicit unavailable-text state; suggested/custom journeys, participants, independent progress, rest dates, milestones and activities; privacy-aware social features; account-bound offline completion queue, cached book/chapter/plan data and PWA service worker; Supabase RLS on all 26 public tables and restricted mutation RPCs.
+Current release: **V2.4.0** (`package.json` version 2.4.0), shipped to
+production on 2026-12-23 at https://bible-together-by-m1ckey.vercel.app.
+This page supersedes the 20 December 2026 status that previously stood
+here; that day's testing record is kept in docs/testing-v2.1.0.md.
 
-Verified live database: 76 catalog entries, 1,337 chapter/reference slots, 71,238 scripture records (35,767 Arabic and 35,471 English), 5 rights-verified or authorized editions. Arabic covers 1,336 of 1,337 slots; English covers all slots. No fabricated scripture. Existing app data is retained. The RLS rollback fixture suite passed 10 security/integrity assertions: group isolation, invite limits/replay, role escalation, participant and book integrity, operation replay/account binding, and reflection privacy. Unit/component test suite passed 19 tests (theme/RTL/auth route guards, edition selection, progress calculations, IndexedDB cache/queue/retry/account separation).
+## What V2.4.0 shipped (2026-12-23)
 
-Remaining: Arabic Prayer of Manasseh requires a rights-cleared edition; verified verse-to-verse alignment across editions requires a reviewed mapping dataset. Supabase Auth Site URL and explicit production redirect whitelist require access to account 12321's dashboard, not the unrelated signed-in browser account. Actual email confirmation/recovery delivery and two-account authenticated browser E2E have not been verified. Optional Web Push, Storage avatar uploads and Edge Functions are not enabled. Full manual device installation and accessibility audit remain outstanding. Never represent a chapter completion as proof of reading.
+V2.4.0 was a web-first batch, **not** the guest-first/sharing release
+originally planned under that number (see docs/roadmap-v2.2-v2.4.md —
+guest-first and sharing are still unbuilt). It contains:
 
-## Production verification
-Vercel production project domain: https://bible-together-by-m1ckey.vercel.app. Production builds follow the private repository's main branch (not Preview). The live connected Chrome rendered Genesis 1 (62 Arabic/English records in parallel), Tobit 1 (47 records) and Esther addition A (34 records); verified the unaligned-columns notice, theme toggle and RTL. The public verse API, manifest and service worker returned HTTP 200; the anonymous content verification SQL passed and the existing profile and group counts were unchanged. Public Bible requests use only four dedicated same-origin Vercel rewrites; the private Supabase session and RLS are unchanged. The separate CI browser's direct external network has DNS/TLS restrictions; the Playwright suite supports an explicitly enabled real-data test bridge via curl (no fake scripture). Local device checks and the remaining Auth dashboard configuration are not represented as passed until verified.
+- Daily calendar / Synaxarium notifications with a user-chosen time
+  (default 8am): Coptic date, feast/fast, Synaxarium commemoration and
+  the day's Gospel. On the web these arrive while the app is open or on
+  open — true Web Push (VAPID keys + a sender) is **not built**. In the
+  Android APK the daily notification is scheduled locally on the phone
+  (AlarmManager, 30 days ahead, renewed on app open, no Firebase); it
+  is **awaiting Mickey's phone test** before it is called verified on a
+  real device.
+- Completed group reading journey: create/share, daily plan, offline
+  completion sync, members' progress shown non-competitively (join
+  order, never percent-sorted, no leaderboard) and a once-daily
+  encouragement per member with notification.
+- Synaxarium expanded to 121 commemorations on 114 of 365 days, all
+  Coptic months covered, with short original EN/AR summaries. The full
+  daily Synaxarium text is still not bundled — no safely open licensed
+  dataset was found (docs/synaxarium-sources.md); the calendar links
+  out to St-Takla for the full text.
+- Calendar corrections with date-pinning tests (Nativity stays on
+  7 January, Paramoun of the Theophany, Jonah / Lazarus Saturday /
+  Thomas Sunday, upcoming fasts with start/end dates), a home "today
+  in the Church calendar" card, and a notifications page with
+  journey-progress and daily-calendar preferences.
 
-Final executable verification: TypeScript strict type check PASS; ESLint PASS; Vitest 19/19 PASS; transactional RLS 10/10 PASS; anonymous rights/coverage gate PASS; Playwright desktop + mobile 8/8 PASS using a local production build and the live-data HTTPS test bridge (including browser IndexedDB cache and offline service-worker navigation). Vercel production build and independent connected browser smoke test PASS. Direct standalone Chromium HTTPS-to-production automation remains environment-blocked by certificate trust; the independent connected browser and verified HTTP requests cover the actual deployed origin. Actual account confirmation/recovery, multi-account browser collaboration, optional Web Push and manual install on a physical device remain unverified.
+Verified at ship time (2026-12-23): 106/106 unit tests, lint, build,
+Android JVM tests, and production calendar content; signed-out access
+to the notifications page redirects to login. Native phone
+notifications remain unverified until Mickey's device checklist.
+
+## Shipped before V2.4.0
+
+- V1.1.0–V2.1.0 (auth/security, library/search, offline Bible and sync,
+  Coptic calendar/Synaxarium/daily readings, group discussions and
+  notifications, licensed English audio, standalone Android app,
+  comprehensive testing) and V2.2.0 (Arabic-aware verse search, library
+  JSON export/import) and V2.3.0 (structured daily readings, fasting
+  guidance, Synaxarium expansion) all shipped on 2026-12-20 and were
+  production-verified; see docs/testing-v2.1.0.md for that day's
+  record. The Bible dataset is 71,238 rights-cleared Arabic and English
+  verse records (docs/bible-content.md); Arabic Prayer of Manasseh is
+  unavailable pending rights clearance.
+
+## Backend and deployment reality
+
+- Production and preview **share one Supabase project**
+  (`tcqhxcivhomxqgpzjsxy`); preview/production separation is still
+  pending a decision (free-plan project limit, Pro upgrade, or another
+  org). Do not treat a preview deployment as isolated from production
+  data.
+- Auth hardening is applied (site URL and redirect allow list set,
+  password minimum length 10, reauthentication on password change,
+  security notification emails). Leaked-password protection and
+  session timebox/inactivity limits are Supabase Pro-plan gated and
+  remain off; Turnstile captcha still awaits keys.
+- The CI workflow file is ready but cannot be added: the GitHub App
+  installed on the repo cannot write `.github/workflows` files. CI is
+  therefore **not running** on pushes.
+- English chapter audio streams the freely licensed World English
+  Bible from eBible.org. Arabic audio uses device text-to-speech plus
+  an external link; licensed Arabic streaming still awaits a Faith
+  Comes By Hearing / Digital Bible Platform agreement.
+- The Android APK installs in place over the previous build (same
+  signing certificate); a Play Store release still needs Mickey's own
+  release keystore and `assetlinks.json`.
+
+## Still open (as of 2026-12-24)
+
+- Guest-first mode and verse sharing — unbuilt.
+- Preview/production Supabase separation — undecided.
+- True Web Push (VAPID + sender) — not built; web notifications work
+  only while the app is open or on open.
+- Licensed full Synaxarium/Katameros dataset and licensed Arabic audio
+  — pending rights agreements; no text expansion until then.
+- CI workflow — blocked by the GitHub App's workflows permission.
+- Turnstile keys; Supabase Pro decision (leaked-password protection,
+  session limits).
+- Mickey's phone test of the V2.4.0 APK native notifications.
+- Verified verse-to-verse alignment across editions requires a
+  reviewed mapping dataset; parallel columns keep separate reference
+  numbering until then. Never represent a chapter completion as proof
+  of reading.

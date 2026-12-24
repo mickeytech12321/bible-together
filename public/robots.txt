@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+# Private app routes (groups, journeys, reflections, profile, auth) are
+# deliberately NOT disallowed here: crawlers must be able to fetch them
+# to see the noindex meta/header middleware.js serves for them. A
+# Disallow would leave shared URLs eligible for bare-URL indexing.
+Disallow: /bible-data/
+
+Sitemap: https://bible-together-by-m1ckey.vercel.app/sitemap.xml

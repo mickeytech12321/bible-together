@@ -7,6 +7,15 @@ original summaries (`src/lib/synaxarium.ts`, 121 entries across 114 of 365
 days) and links out to St-Takla for the full daily text. The calendar page
 states this coverage honestly in English and Arabic.
 
+Verification note, 2026-12-24: the older V2.3.0-era note that St Mary of
+Egypt sits on 3 Baramouda (= 11 April), with 11 April never verified, is
+closed. The correction recorded below stands: she is on **6 Baramouda**
+(= 14 April; 11 April 2026 resolves to 3 Baramouda 1742 AM and has no
+curated entry). The Coptic date is authoritative; across the leap cycle
+the Coptic and Gregorian leap days cancel before April, so 6 Baramouda
+stays on 14 April. This conversion and entry lookup are pinned by unit
+tests in `tests/synaxarium.test.ts`. No entry text was changed.
+
 ## What was checked
 
 | Source | What it offers | Licence status found | Used here? |

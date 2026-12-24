@@ -1,4 +1,14 @@
 # Canon and licensed content
+
+Status as of 2026-12-24 (V2.4.0, shipped 2026-12-23): the Bible dataset
+below is unchanged — 71,238 rights-cleared verse records, Arabic Prayer
+of Manasseh still unavailable pending rights clearance. The "20 December
+2026 production content release" section is the historical record of that
+import. Synaxarium/Katameros licensing is tracked separately in
+docs/synaxarium-sources.md (121 commemorations on 114 of 365 days,
+original summaries only), and licensed Arabic audio streaming still
+awaits a Faith Comes By Hearing / Digital Bible Platform agreement.
+
 The canon scope follows the Coptic Orthodox Diocese of the Southern United States [Q&A 999](https://qa.suscopts.org/index.php?catid=188&qid=999), corroborated by [Metropolitan Youssef's answer](https://spsa.church/questions/691/). The 76 entries include 66 familiar book identifiers, seven additional books, plus the Prayer of Manasseh and Esther/Daniel additions. Psalm 151 is part of Psalms. Ordering is an app convention, not an authoritative edition ordering. The six Esther addition reference slots and three Daniel addition reference slots are internal identifiers; do not treat them as printed chapter numbers. Chapter totals are common reference numbering; actual editions may differ.
 
 No copyrighted or unverified verse text is included. Before importing a translation, obtain the publisher's permission or documented redistribution license, including offline caching. Record the publisher, license, license URL, source URL and verified/authorized status in bible_translations. Import verse rows with translation_id, chapter_id, verse_label, verse_order, body. Use bible_verse_mappings to link aligned records across translations; never infer alignment from matching numbers. Store edition-specific chapter/verse reference crosswalks for additions. A licensed edition may be partial; the UI must show absent text clearly.
