@@ -24,11 +24,11 @@ export function JourneyCompleteBar({journeyId,chapterId}:{journeyId:string;chapt
           member:!!result(member),inPlan:!!result(planChapter),
           completed:!!result(progress)};
  }});
- if(!session)return <p className="notice">{t('Sign in to record this chapter in your journey.','سجّل الدخول لتسجيل هذا الإصحاح في رحلتك.')} <Link className="text-link" to={'/auth/login?next='+encodeURIComponent('/read/'+chapterId+'?journey='+journeyId)}>{t('Sign in','تسجيل الدخول')}</Link></p>;
+ if(!session)return <p className="journey-complete-bar">{t('Sign in to record this chapter in your journey.','سجّل الدخول لتسجيل هذا الإصحاح في رحلتك.')} <Link className="text-link" to={'/auth/login?next='+encodeURIComponent('/read/'+chapterId+'?journey='+journeyId)}>{t('Sign in','تسجيل الدخول')}</Link></p>;
  if(q.isPending||!q.data)return null;
  const {journey,member,inPlan,completed}=q.data;
- if(!journey||!member)return <p className="notice">{t('This journey link is not one of your journeys, so nothing will be recorded here.','رابط الرحلة هذا ليس من رحلاتك، فلن يُسجَّل شيء هنا.')}</p>;
- if(!inPlan)return <p className="notice">{t('This chapter is not part of','هذا الإصحاح ليس ضمن')} {journey.title}. <Link className="text-link" to={'/journeys/'+journeyId}>{t('Back to journey','العودة للرحلة')}</Link></p>;
+ if(!journey||!member)return <p className="journey-complete-bar">{t('This journey link is not one of your journeys, so nothing will be recorded here.','رابط الرحلة هذا ليس من رحلاتك، فلن يُسجَّل شيء هنا.')}</p>;
+ if(!inPlan)return <p className="journey-complete-bar">{t('This chapter is not part of','هذا الإصحاح ليس ضمن')} {journey.title}. <Link className="text-link" to={'/journeys/'+journeyId}>{t('Back to journey','العودة للرحلة')}</Link></p>;
  async function mark(){
   setBusy(true);setError('');
   try{
@@ -41,7 +41,7 @@ export function JourneyCompleteBar({journeyId,chapterId}:{journeyId:string;chapt
   }catch(e){setError(e instanceof Error?e.message:String(e))}
   setBusy(false);
  }
- return <div className="notice" role="status">
+ return <div className="journey-complete-bar" role="status">
   <strong>{journey.title}</strong>{' · '}
   {completed?<><CheckCircle2 size={15}/> {t('Already recorded as complete.','مسجل كمكتمل بالفعل.')}</>
    :<button className="primary-btn" disabled={busy} onClick={()=>void mark()}>{t('Mark complete','أكملت القراءة')}</button>}
