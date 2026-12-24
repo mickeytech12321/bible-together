@@ -1,0 +1,34 @@
+name: Build APK
+on:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_VAPID_PUBLIC_KEY: BIfE-vpC447sl6j-CX4xNF9luMOufPj48DCH79WcVTRWcBBCO15QF-968pAvp0xmANI6xTNok4kYecV7SN_Jjlg
+      - name: Decode keystore
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/bible-together.p12"
+      - name: Build APK
+        env:
+          BT_ANDROID_KEYSTORE: ${{ runner.temp }}/bible-together.p12
+          BT_ANDROID_STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          BT_ANDROID_KEY_ALIAS: bible-together
+        run: bash android/scripts/build.sh build/Bible-Together-v2.6.1.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bible-Together-APK
+          path: build/Bible-Together-v2.6.1.apk
