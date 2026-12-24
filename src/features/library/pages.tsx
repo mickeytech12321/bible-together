@@ -31,9 +31,10 @@ export function PersonalLibraryPage(){
  const texts=useVerseTexts(chapterIds,lang);
  const bookName=(chapterId:string)=>books.data?.find(b=>b.id===chapterId.split('-')[0])?.[lang];
  const verseText=(chapterId:string,label:string)=>texts.data?.get(chapterId+'|'+label)||'';
- async function run(fn:()=>Promise<unknown>){setError('');try{await fn();await qc.invalidateQueries({queryKey:['bookmarks']});await qc.invalidateQueries({queryKey:['highlights']});await qc.invalidateQueries({queryKey:['notes']})}catch(e){setError(e instanceof Error?e.message:String(e))}}
+ async function run(fn:()=>Promise<unknown>):Promise<boolean>{setError('');try{await fn();await qc.invalidateQueries({queryKey:['bookmarks']});await qc.invalidateQueries({queryKey:['highlights']});await qc.invalidateQueries({queryKey:['notes']});return true}catch(e){setError(e instanceof Error?e.message:String(e));return false}}
  const[notice,setNotice]=useState('');
  function exportLibrary(){
+   if(bookmarks.isPending||highlights.isPending||notes.isPending){setError(t('Your library is still loading. Try exporting again in a moment.','مكتبتك ما زالت تُحمَّل. حاول التصدير مرة أخرى بعد لحظة.'));return}
   const data=buildLibraryExport(bookmarks.data||[],highlights.data||[],notes.data||[]);
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob);
@@ -47,17 +48,18 @@ export function PersonalLibraryPage(){
   const haveH=new Set((highlights.data||[]).map(h=>h.chapter_id+'|'+h.verse_label));
   const haveN=new Set((notes.data||[]).map(n=>n.chapter_id+'|'+n.verse_label+'|'+n.body));
   let added=0;
-  await run(async()=>{
+  setNotice('');
+  const ok=await run(async()=>{
    for(const b of parsed.bookmarks){if(!haveB.has(b.chapter_id+'|'+b.verse_label)){await addBookmark(session!.user.id,b.chapter_id,b.verse_label,b.verse_order);added++}}
    for(const h of parsed.highlights){if(!haveH.has(h.chapter_id+'|'+h.verse_label)){await setHighlight(session!.user.id,h.chapter_id,h.verse_label,h.verse_order,h.color);added++}}
    for(const n of parsed.notes){if(!haveN.has(n.chapter_id+'|'+n.verse_label+'|'+n.body)){await addNote(session!.user.id,n.chapter_id,n.verse_label,n.verse_order,n.body);added++}}
   });
-  setNotice(t('Imported '+added+' items.','تم استيراد '+added+' عنصرًا.'));
+  if(ok)setNotice(t('Imported '+added+' items.','تم استيراد '+added+' عنصرًا.'));
  }
  const loadError=bookmarks.error||highlights.error||notes.error;
  if(loadError&&isLibraryUnavailable(loadError))return <Page title={t('My library','مكتبتي')}><LibraryUnavailable/></Page>;
  const pending=bookmarks.isPending||highlights.isPending||notes.isPending;
- return <Page title={t('My library','مكتبتي')} description={t('Your bookmarks, highlights and private notes.','إشاراتك وتمييزاتك وملاحظاتك الخاصة.')} action={<><ButtonLink to="/search" secondary>{t('Search','البحث')}</ButtonLink><button className="outline-btn" onClick={exportLibrary}><Download size={15}/> {t('Export','تصدير')}</button><label className="outline-btn" style={{cursor:'pointer'}}><Upload size={15}/> {t('Import','استيراد')}<input type="file" accept="application/json" hidden onChange={e=>{const f=e.target.files?.[0];if(f)void importLibrary(f);e.target.value=''}}/></label></>}>
+ return <Page title={t('My library','مكتبتي')} description={t('Your bookmarks, highlights and private notes.','إشاراتك وتمييزاتك وملاحظاتك الخاصة.')} action={<><ButtonLink to="/search" secondary>{t('Search','البحث')}</ButtonLink><button className="outline-btn" disabled={pending} onClick={exportLibrary}><Download size={15}/> {t('Export','تصدير')}</button><label className="outline-btn" style={{cursor:'pointer'}}><Upload size={15}/> {t('Import','استيراد')}<input type="file" accept="application/json" hidden onChange={e=>{const f=e.target.files?.[0];if(f)void importLibrary(f);e.target.value=''}}/></label></>}>
  <div className="segmented" role="tablist">
   <button className={tab==='bookmarks'?'chosen':''} onClick={()=>setTab('bookmarks')}><Bookmark size={15}/> {t('Bookmarks','الإشارات')} ({bookmarks.data?.length??0})</button>
   <button className={tab==='highlights'?'chosen':''} onClick={()=>setTab('highlights')}><Highlighter size={15}/> {t('Highlights','التمييزات')} ({highlights.data?.length??0})</button>
@@ -70,17 +72,28 @@ export function PersonalLibraryPage(){
  :(notes.data?.length?<div className="stack">{notes.data.map(n=><Card key={n.id}><Link className="text-link" to={'/read/'+n.chapter_id}>{referenceLabel(n.chapter_id,n.verse_label,bookName(n.chapter_id))}</Link>{n.pending&&<span className="tag">{t('Waiting to sync','بانتظار المزامنة')}</span>}<p className="reflection-body">{verseText(n.chapter_id,n.verse_label)}</p>{editing?.id===n.id?<Form label={t('Save note','حفظ الملاحظة')} onSubmit={async f=>{await run(()=>updateNote(n.id,String(f.get('body'))));setEditing(null)}}><Field label={t('Your note','ملاحظتك')}><textarea name="body" required maxLength={5000} rows={4} defaultValue={n.body}/></Field></Form>:<><p>{n.body}</p><div className="actions"><button className="outline-btn" onClick={()=>setEditing(n)}>{t('Edit','تعديل')}</button><button className="danger" onClick={()=>void run(()=>deleteNote(n.id))}><Trash2 size={15}/> {t('Delete','حذف')}</button></div></>}</Card>)}</div>:<Empty>{t('No notes yet. Select a verse in the reader to write one.','لا توجد ملاحظات بعد. حدّد آية في القارئ لكتابة ملاحظة.')}</Empty>)}
  </Page>;
 }
+function wordMatch(body:string,query:string){
+ const q=normalizeArabic(query).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ if(q.length<2)return true;
+ return new RegExp('(?<![\\p{L}\\p{N}])'+q+'(?![\\p{L}\\p{N}])','iu').test(normalizeArabic(body));
+}
+function HighlightedBody({body,query}:{body:string;query:string}){
+ const q=query.trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ if(q.length<2)return <>{body}</>;
+ const parts=body.split(new RegExp('('+q+')','gi'));
+ return <>{parts.map((part,i)=>i%2?<mark key={i}>{part}</mark>:part)}</>;
+}
 export function SearchPage(){
  const{t,lang}=useText(),{session}=useAuth(),books=useBooks(),[params,setParams]=useSearchParams(),[query,setQuery]=useState(params.get('q')||''),[book,setBook]=useState(params.get('book')||''),[editionId,setEditionId]=useState('');
  const editions=useQuery({queryKey:['editions'],queryFn:()=>publicBible<Edition[]>('bible_translations',{select:'*',order:'name.asc'})});
  const edition=editions.data?.find(e=>e.id===editionId)||editions.data?.find(e=>e.id===(lang==='en'?'eng-webbe':'arb-vd'))||editions.data?.find(e=>e.language===lang);
  const submitted=(params.get('q')||'').trim();
  const results=useQuery({queryKey:['verse-search',submitted,book,edition?.id],enabled:submitted.length>=2&&!!edition,queryFn:async()=>{
-  try{const rows=await searchVerses(submitted,edition!.id,book);if(rows.length)return rows;throw new Error('empty')}
+  try{const rows=(await searchVerses(submitted,edition!.id,book)).filter(v=>wordMatch(v.body,submitted));if(rows.length)return rows;throw new Error('empty')}
   catch{
-   const filters:Record<string,string>={select:'id,chapter_id,verse_label,verse_order,body,translation_id',translation_id:'eq.'+edition!.id,body_norm:'ilike.*'+normalizeArabic(submitted).replace(/[%_\\]/g,'\\$&')+'*',order:'chapter_id.asc,verse_order.asc',limit:'50'};
+   const filters:Record<string,string>={select:'id,chapter_id,verse_label,verse_order,body,translation_id',translation_id:'eq.'+edition!.id,body_norm:'ilike.*'+normalizeArabic(submitted).replace(/[%_\\]/g,'\\$&')+'*',order:'chapter_id.asc,verse_order.asc',limit:'200'};
    if(book)filters.chapter_id='like.'+book+'-*';
-   return publicBible<VerseText[]>('bible_verses',filters);
+   return (await publicBible<VerseText[]>('bible_verses',filters)).filter(v=>wordMatch(v.body,submitted)).slice(0,50);
   }
  }});
  const notes=useQuery({queryKey:['notes',session?.user.id],enabled:!!session&&submitted.length>=2,queryFn:()=>listNotes()});
@@ -90,11 +103,11 @@ export function SearchPage(){
  <form className="stack form" onSubmit={e=>{e.preventDefault();setParams(book?{q:query.trim(),book}:{q:query.trim()})}}>
   <div className="filter-bar"><div className="search"><Search size={18}/><input placeholder={t('Search words or phrases','ابحث عن كلمات أو عبارات')} value={query} onChange={e=>setQuery(e.target.value)} aria-label={t('Search the Bible','البحث في الكتاب المقدس')}/></div>
   <select value={book} onChange={e=>setBook(e.target.value)} aria-label={t('Book','السفر')}><option value="">{t('All books','كل الأسفار')}</option>{books.data?.map(b=><option key={b.id} value={b.id}>{b[lang]}</option>)}</select>
-  <select value={edition?.id||''} onChange={e=>setEditionId(e.target.value)} aria-label={t('Translation','الترجمة')}>{editions.data?.filter(e=>e.language===lang).map(e=><option key={e.id} value={e.id}>{e.name}</option>)}</select>
+  <select value={edition?.id||''} onChange={e=>setEditionId(e.target.value)} aria-label={t('Translation','الترجمة')}>{editions.data?.map(e=><option key={e.id} value={e.id}>{e.language==='ar'?'العربية · ':'English · '}{e.name}</option>)}</select>
   <button className="primary-btn" type="submit">{t('Search','البحث')}</button></div>
  </form>
  <ErrorNotice error={results.error||editions.error}/>
- {submitted.length>=2&&(results.isPending?<Loading/>:results.data?.length?<div className="stack">{results.data.map(v=><Card key={v.id}><Link className="text-link" to={'/read/'+v.chapter_id}>{referenceLabel(v.chapter_id,v.verse_label,bookName(v.chapter_id))}</Link><p className="reflection-body">{v.body}</p></Card>)}</div>:<Empty>{t('No verses matched your search.','لا توجد آيات مطابقة لبحثك.')}</Empty>)}
+ {submitted.length>=2&&(results.isPending?<Loading/>:results.data?.length?<><p className="notice">{results.data.length>=50?t('50 results shown — there may be more. Add more words or choose a book to narrow the search.','تم عرض 50 نتيجة — قد توجد نتائج أخرى. أضف كلمات أكثر أو اختر سفرًا لتضييق البحث.'):t(results.data.length+' result(s)','عدد النتائج: '+results.data.length)}</p><div className="stack">{results.data.map(v=><Card key={v.id}><Link className="text-link" to={'/read/'+v.chapter_id}>{referenceLabel(v.chapter_id,v.verse_label,bookName(v.chapter_id))}</Link><p className="reflection-body"><HighlightedBody body={v.body} query={submitted}/></p></Card>)}</div></>:<Empty>{t('No verses matched your search.','لا توجد آيات مطابقة لبحثك.')}</Empty>)}
  {session&&submitted.length>=2&&personalNotes.length>0&&<><h2>{t('In your notes','في ملاحظاتك')}</h2><div className="stack">{personalNotes.map(n=><Card key={n.id}><Link className="text-link" to={'/read/'+n.chapter_id}>{referenceLabel(n.chapter_id,n.verse_label,bookName(n.chapter_id))}</Link>{n.pending&&<span className="tag">{t('Waiting to sync','بانتظار المزامنة')}</span>}<p>{n.body}</p></Card>)}</div></>}
  </Page>;
 }

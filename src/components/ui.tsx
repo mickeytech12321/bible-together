@@ -1,6 +1,7 @@
 import {useEffect,useId,useRef,useState,type ReactNode,type FormEvent} from 'react';
 import {Link} from 'react-router-dom';
 import {useText} from '../lib/preferences';
+export const PASSWORD_MIN_LENGTH=10;
 export function Page({title,description,action,children}:{title:string;description?:string;action?:ReactNode;children:ReactNode}){return <div className="page"><header className="page-title"><div><h1>{title}</h1>{description&&<p>{description}</p>}</div>{action}</header>{children}</div>}
 export function Card({children,className=''}:{children:ReactNode;className?:string}){return <section className={'panel '+className}>{children}</section>}
 export function Empty({children}:{children:ReactNode}){return <Card className="empty">{children}</Card>}
@@ -16,7 +17,7 @@ export function friendlyErrorMessage(error:unknown,t:(en:string,ar:string)=>stri
  if(m.includes('email_address_not_authorized')||m.includes('email address not authorized'))return t('We could not send email to this address yet. Please try again later or contact the app owner.','لم نتمكن من إرسال بريد إلى هذا العنوان بعد. حاول لاحقًا أو تواصل مع صاحب التطبيق.');
  if(m.includes('invalid email')||m.includes('invalid_format')||m.includes('unable to validate email')||m.includes('email_address_invalid')||m.includes('is invalid'))return t('Please enter a valid email address.','يرجى إدخال بريد إلكتروني صحيح.');
  if(m.includes('auth session missing')||m.includes('session missing'))return t('This link has expired or was already used. Request a new one.','انتهت صلاحية هذا الرابط أو استُخدم من قبل. اطلب رابطًا جديدًا.');
- if(m.includes('password should be')||m.includes('weak password')||m.includes('too small')||m.includes('>=8')||m.includes('at least 8'))return t('Please choose a password of at least 10 characters.','يرجى اختيار كلمة مرور من 10 أحرف على الأقل.');
+ if(m.includes('password should be')||m.includes('weak password')||m.includes('too small')||m.includes('>=8')||m.includes('at least 8'))return t(`Please choose a password of at least ${PASSWORD_MIN_LENGTH} characters.`,`يرجى اختيار كلمة مرور من ${PASSWORD_MIN_LENGTH} أحرف على الأقل.`);
  if(m.includes('rate limit')||m.includes('too many requests')||m.includes('over_email_send_rate_limit'))return t('Too many attempts. Please wait a little and try again.','محاولات كثيرة. يرجى الانتظار قليلًا ثم المحاولة مجددًا.');
  if(m.includes('failed to fetch')||m.includes('networkerror')||m.includes('load failed')||m.includes('network request failed'))return t('Connection problem. Check your internet and try again.','مشكلة في الاتصال. تحقق من الإنترنت وحاول مجددًا.');
  if(m.includes('jwt')||m.includes('session_not_found')||m.includes('refresh token'))return t('Your session has expired. Please sign in again.','انتهت جلستك. يرجى تسجيل الدخول مجددًا.');

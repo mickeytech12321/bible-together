@@ -7,10 +7,10 @@ import {z} from 'zod';
 import {BookOpen,Eye,EyeOff,KeyRound,Mail,ShieldCheck,Smartphone,Trash2} from 'lucide-react';
 import {client,result} from '../../lib/data';
 import {Preferences,useText} from '../../lib/preferences';
-import {Card,ErrorNotice,Field,Form,Loading,Page} from '../../components/ui';
+import {Card,ErrorNotice,Field,Form,Loading,Page,PASSWORD_MIN_LENGTH} from '../../components/ui';
 import {useAuth} from './context';
 
-export const PASSWORD_MIN_LENGTH=10;
+export {PASSWORD_MIN_LENGTH};
 export function safeNextPath(value:unknown):string{
  if(typeof value!=='string')return '/dashboard';
  if(!value.startsWith('/')||value.startsWith('//')||value.startsWith('/auth/')||value.length>300)return '/dashboard';
@@ -22,7 +22,7 @@ function PasswordField({label,inputProps}:{label:string;inputProps:InputHTMLAttr
 }
 export function AuthPage({mode}:{mode:'login'|'register'|'forgot'|'reset'}){
  const {t}=useText(),{session,loading:authLoading}=useAuth(),nav=useNavigate(),location=useLocation(),[params]=useSearchParams(),[message,setMessage]=useState(''),[error,setError]=useState(''),[confirmEmail,setConfirmEmail]=useState(''),[resending,setResending]=useState(false);
- const schema=z.object({email:z.email(),password:z.string().min(PASSWORD_MIN_LENGTH),confirm:z.string().optional()}).refine(v=>mode!=='register'||v.password===v.confirm,{message:'Passwords do not match',path:['confirm']});
+ const schema=z.object({email:z.email(),password:z.string().min(PASSWORD_MIN_LENGTH,t(`Use at least ${PASSWORD_MIN_LENGTH} characters.`,`استخدم ${PASSWORD_MIN_LENGTH} أحرف على الأقل.`)),confirm:z.string().optional()}).refine(v=>mode!=='register'||v.password===v.confirm,{message:'Passwords do not match',path:['confirm']});
  const form=useForm<z.infer<typeof schema>>({resolver:zodResolver(schema),defaultValues:{email:'',password:'',confirm:''}});
  const title=mode==='login'?t('Welcome back','مرحبًا بعودتك'):mode==='register'?t('Create your account','إنشاء حساب'):mode==='forgot'?t('Reset your password','استعادة كلمة المرور'):t('Choose a new password','اختر كلمة مرور جديدة');
  const next=safeNextPath(typeof location.state?.from==='string'?location.state.from:params.get('next'));
