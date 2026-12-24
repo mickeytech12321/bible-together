@@ -206,7 +206,9 @@ export function scheduleDaily(
 ): () => void {
   if (isNativeApp()) {
     scheduleNativeDaily(prefs, lang);
-    return () => { cancelNativeDaily(); };
+    // Native schedule must survive page unmounts; only an explicit pref-off
+    // (scheduleNativeDaily) or cancelDaily() clears it.
+    return () => {};
   }
   return scheduleDailyWhileOpen(prefs, lang);
 }

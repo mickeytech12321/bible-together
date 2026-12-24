@@ -102,3 +102,22 @@
 .cal-reading-row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;padding:9px 0;border-bottom:1px dashed var(--border)}
 .cal-day-nav{justify-content:space-between;border-top:1px solid var(--border);padding-top:14px}
 @media(max-width:680px){.calendar-day{min-height:54px}.calendar-coptic{font-size:.6rem}}
+
+/* V2.7.1 calendar + notifications redesign */
+.page{display:grid;gap:18px;align-content:start}
+.panel{border-radius:18px;padding:22px}
+.calendar-layout{max-width:880px;width:100%}
+.cal-today{background:linear-gradient(135deg,var(--soft),var(--surface));border-color:var(--accent)}
+.today-coptic{font-size:1.3rem;line-height:1.6}
+.calendar-day{border-radius:12px;min-height:72px;gap:2px}
+.calendar-day.selected{box-shadow:0 0 0 2px var(--accent) inset}
+.cal-section{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:16px}
+.cal-entry{background:var(--surface)}
+.list-row{padding:14px 6px;gap:14px;align-items:center}
+.list-row input[type=checkbox]{appearance:none;width:46px;height:26px;border-radius:999px;background:var(--border);position:relative;cursor:pointer;flex:none;transition:background .2s;margin:0}
+.list-row input[type=checkbox]::after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.list-row input[type=checkbox]:checked{background:var(--accent)}
+.list-row input[type=checkbox]:checked::after{transform:translateX(-20px)}
+[dir=ltr] .list-row input[type=checkbox]:checked::after{transform:translateX(20px)}
+.daily-time-input{padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:1rem}
+.notif-permission{background:var(--soft);border-radius:12px;padding:14px}
