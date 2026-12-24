@@ -27,7 +27,7 @@ jobs:
           BT_ANDROID_KEYSTORE: ${{ runner.temp }}/bible-together.p12
           BT_ANDROID_STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           BT_ANDROID_KEY_ALIAS: bible-together
-        run: bash android/scripts/build.sh build/Bible-Together-v2.6.1.apk
+        run: bash android/scripts/build.sh ../build/Bible-Together-v2.6.1.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Bible-Together-APK
